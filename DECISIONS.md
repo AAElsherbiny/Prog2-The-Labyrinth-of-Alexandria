@@ -1,0 +1,128 @@
+# DECISIONS.md: The Labyrinth of Alexandria
+
+Where the spec is silent, we decide. Every decision is recorded here so the code, the tests, the README and the Q&A all agree.
+
+**Rule:** nobody changes a decision without telling the team. If a decision changes, update this file in the same pull request as the code.
+
+Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
+
+---
+
+## 1. Tooling
+
+| # | Decision | Value | Status |
+|---|----------|-------|--------|
+| T1 | Language / JDK | Java 25 | Agreed |
+| T2 | Build tool | Maven with the wrapper (`mvnw`) | Agreed |
+| T3 | Spring Boot | 4.1. Fall back to the latest 3.5.x if JaCoCo or Mockito break | Agreed |
+| T4 | Coverage | JaCoCo (current release) configured from day 1; report must show in `mvn test` | Agreed |
+| T5 | Javadoc | `maven-javadoc-plugin` configured from day 1 | Agreed |
+| T6 | Angular | Current stable version, same for all four members | Agreed |
+| T7 | Git workflow | One repo, feature branches, pull requests reviewed by someone else | Agreed |
+
+---
+
+## 2. Game rules (where the spec is silent)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| R1 | Enemy blocked by another enemy | Stays put this turn | Agreed |
+| R2 | Enemy move order | Fixed (list order) so a seeded game replays identically | Agreed |
+| R3 | Hero sent to the entrance while an enemy stands there | No extra life lost that turn | Agreed |
+| R4 | Hero and enemy swap places | Counts as a collision (one life lost) | Agreed |
+| R5 | Enemy on a gem | Allowed; enemies do not collect gems | Agreed |
+| R6 | Enemy on the entrance | Not allowed at spawn | Agreed |
+| R7 | Enemies and WALL / WELL / LOOPHOLE cells | Never enter them (spec 2.3). They are treated like walls for enemy movement | Agreed |
+| R8 | Enemy has no legal move | Stays put. No strategy may crash on an empty list of legal neighbours | Agreed |
+| R9 | Restart | Same maze, level and seed, so the game replays identically | Agreed |
+| R10 | Hero lands on a gem or exit through a loophole | Cannot happen: loophole partners are LOOPHOLE cells, gems spawn only on FLOOR, exits are EXIT cells | Agreed |
+| R11 | Hard strategy finds no path to the hero | **Open.** Proposed: stay put | Open |
+
+### Enemy walkability (single source of truth)
+
+All enemy movement and placement goes through one method, `Maze.isEnemyWalkable(position)`. It returns false for WALL, WELL, LOOPHOLE and off-grid cells. All three strategies, the spawner and the maze validator use it. If the client changes the rule, only this method changes.
+
+(The hero is different: the hero **can** step on WELL and LOOPHOLE cells, because that triggers the life loss and the teleport.)
+
+### Stuck enemies
+
+A dead end with walls, a well and a loophole around it leaves an enemy with zero legal moves. We handle it in three ways:
+
+1. **Maze design:** do not put wells or loopholes in one-cell-wide corridors or dead ends. Place them in open rooms.
+2. **Validator:** after loading a maze, check the enemy-walkable region with the shared `PathFinder`. Reject a maze whose enemy-walkable region is too small or disconnected from the area around the entrance.
+3. **Spawn rule:** an enemy only spawns on a cell that has at least one legal neighbour and is connected, through enemy-walkable cells, to the area around the entrance. If no valid spawn cell exists, fail with a clear exception.
+
+---
+
+## 3. Design choices
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| D1 | Fog-of-war | **Yes** (see section 4) | Agreed |
+| D2 | Compass | Straight-line bearing to the nearest exit | Agreed |
+| D3 | "Nearest" exit | Straight-line distance for now. Switch to BFS path length later if time allows | Agreed |
+| D4 | Enemies per level | Easy 2, Medium 3, Hard 4 (spec minimum is 2) | Agreed |
+| D5 | Randomness | `RandomSource` interface, constructor-injected into the spawner and the strategies; implementation wraps a seeded `java.util.Random`. No `Math.random()` anywhere | Agreed |
+| D6 | Pathfinding | One shared `PathFinder` (BFS), owned by D, used by the maze validator and by `ShortestPathChaseStrategy`. No second BFS | Agreed |
+| D7 | Domain independence | The domain imports nothing from `org.springframework.web` and is playable with no server | Agreed |
+| D8 | Game rules in the client | None. The client never decides that a life was lost | Agreed |
+
+---
+
+## 4. Fog-of-war
+
+The server decides what the player can see. The client only draws what it receives. If the whole maze were sent, anyone could read it in the browser's dev tools.
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| F1 | Who decides visibility | The server, in a `VisibilityPolicy` class in the domain, called by the DTO assembler | Agreed |
+| F2 | Vision radius | `v = 3` cells around the hero, configurable | Agreed |
+| F3 | Cell states in the DTO | `VISIBLE` (full detail), `EXPLORED` (layout only), `HIDDEN` (nothing useful) | Agreed |
+| F4 | What is shown where | Enemies and gems appear only on `VISIBLE` cells. `EXPLORED` cells show only the cell type, drawn dimmed | Agreed |
+| F5 | Memory of explored cells | Kept per game in `GameSession` (e.g. `Set<Position> explored`), updated every turn | **Open.** Fallback if time is short: show only the current radius, no memory |
+| F6 | Compass under fog | Still points to the nearest exit | Agreed |
+| F7 | Engine impact | None. Enemy and gem logic ignore fog. Only the DTO assembler uses it. Do not design a DTO that assumes the full maze is always sent | Agreed |
+
+---
+
+## 5. Roles (week 1)
+
+| Member | Area |
+|--------|------|
+| A | Foundation (Spring Boot, JaCoCo, Javadoc, README), events and observers, `RandomSource` and gem spawner, use-case diagram |
+| B | Maze model (`Position`, `Direction`, `CellType`, `Cell`, `Maze`, `Hero`), `MazeSource`, loader, validation, loophole pairing |
+| C | Turn engine (`GameSession`, `TurnEngine.playTurn`), all rules, class and state diagrams |
+| D | `Enemy`, `EnemyMovementStrategy` and the three strategies, `PathFinder`, enemy placement, pattern table |
+
+Roles rotate in week 2 so nobody stays in one lane.
+
+---
+
+## 6. Pattern plan (built in week 2, owners named now)
+
+| Pattern | Class | Owner | What change does it make cheap? |
+|---------|-------|-------|---------------------------------|
+| Strategy | `EnemyMovementStrategy` + `RandomWalkStrategy`, `GreedyChaseStrategy`, `ShortestPathChaseStrategy` | D | Adding a fourth level is a new class and a registration |
+| Observer | event bus, `HudProjector` | A | A new observer (minimap, log) needs no engine change |
+| Singleton | `GameRegistry` | A | One controlled instance of live sessions and the maze catalogue. Must be able to explain how it differs from Spring's singleton **scope** |
+| Facade | `GameFacade` | C | REST controllers stay thin and talk only to the facade |
+| Factory | enemy, gem and tile creation | D | A new enemy or tile type is created in one place |
+| Builder | `Maze` / `GameSession` builder | B | Many optional parts (size, seed, gem rate, enemy count) without huge constructors |
+| Adapter | second maze format (plain-text grid) to `MazeSource` | B | A new maze format needs no change to the loader |
+
+---
+
+## 7. Open items
+
+| Item | Owner | Decide by |
+|------|-------|-----------|
+| R11: Hard strategy fallback when no path exists | D | next check-in |
+| F5: explored-cell memory or current radius only | A | next check-in |
+| Confirm Spring Boot 4.1 + Java 25 + JaCoCo + Mockito work together | A | day 1 |
+| Final REST/DTO shape under fog-of-war (`GameStateDto`) | C | end of week 1 |
+
+---
+
+## 8. Assumptions for the README
+
+These decisions are copied into the README as required by the spec ("state your decision in the README and be ready to justify it"): fog-of-war yes, compass straight-line, restart replays the same seed, enemies per level, and the rule for every edge case above.
