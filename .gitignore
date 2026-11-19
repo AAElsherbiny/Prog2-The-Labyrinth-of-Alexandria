@@ -1,0 +1,15 @@
+# Build output
+target/
+dist/
+build/
+
+# Angular / Node
+node_modules/
+.angular/
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
