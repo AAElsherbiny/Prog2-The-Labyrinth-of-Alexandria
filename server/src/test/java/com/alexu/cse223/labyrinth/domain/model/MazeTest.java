@@ -153,6 +153,12 @@ public class MazeTest {
     }
 
     @Test
+    void rejectsAGridWhoseRowsHaveNoCells() {
+        CellType[][] noColumns = { {} };
+        assertThrows(IllegalArgumentException.class, () -> new Maze(noColumns, Map.of()));
+    }
+
+    @Test
     void rejectsRowsOfDifferentLengths() {
         CellType[][] ragged = {
             {CellType.WALL, CellType.WALL},
