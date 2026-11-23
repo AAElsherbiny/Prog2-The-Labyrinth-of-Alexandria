@@ -29,7 +29,7 @@ public class Hero {
     public boolean isAlive() { return lives > 0; }
 
     /** @return vision radius */
-    public int visionRadius() { return DEFAULT_VISION_RADIUS; }
+    public int visionRadius() { return VISION_RADIUS; }
 
     /** Removes one life; does nothing below zero. */
     public void loseLife() { if (lives > 0) lives--; }
