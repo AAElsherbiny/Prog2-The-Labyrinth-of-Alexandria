@@ -13,7 +13,6 @@ import com.alexu.cse223.labyrinth.domain.model.GameOutcome;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
-import com.alexu.cse223.labyrinth.domain.random.GemSpawner;
 import com.alexu.cse223.labyrinth.domain.strategy.Enemy;
 import com.alexu.cse223.labyrinth.domain.strategy.MoveContext;
 
@@ -100,8 +99,7 @@ public class TurnEngine {
         } else if (session.getGems().remove(targetPos)) {
             session.incrementGemsCollected();
             hero.gainLife(); // Enforces Hero.MAX_LIVES (5)
-            turnEvents.add(new GemCollected(session.getTurnCount(), targetPos, hero.lives(), session.getGemsCollected()));
-        }
+            turnEvents.add(new GemCollected(session.getTurnCount(), targetPos, hero.lives()));        }
 
         // Check if hero walked directly onto an enemy (if not already sent to entrance)
         if (!returnedToEntranceThisTurn && isEnemyAt(session.getEnemies(), hero.position())) {
@@ -171,7 +169,15 @@ public class TurnEngine {
         }
 
         // 5. Spawn gem on free FLOOR cell, update fog-of-war, and publish events
-        gemSpawner.trySpawn(session);
+        Set<Position> occupied = new HashSet<>(session.getGems());
+        occupied.add(hero.position());
+        for (Enemy enemy : enemies) {
+            occupied.add(enemy.position());
+        }
+
+        gemSpawner.trySpawn(maze, occupied, session.getGems().size(), session.getRandomSource())
+                .ifPresent(session.getGems()::add);
+
         revealAround(session, hero.position());
         publishAll(turnEvents);
     }
@@ -180,7 +186,7 @@ public class TurnEngine {
         Hero hero = session.getHero();
         hero.loseLife();
         hero.moveTo(session.getMaze().entrance());
-        new LifeLost(session.getTurnCount(), hero.lives());
+        events.add(new LifeLost(session.getTurnCount(), hero.lives()));
         return true;
     }
 

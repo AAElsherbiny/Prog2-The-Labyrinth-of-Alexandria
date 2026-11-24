@@ -13,9 +13,9 @@ import com.alexu.cse223.labyrinth.domain.model.GameOutcome;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
-import com.alexu.cse223.labyrinth.domain.random.GemSpawner;
 import com.alexu.cse223.labyrinth.domain.strategy.Enemy;
 import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class TurnEngineTest {
@@ -81,6 +81,7 @@ class TurnEngineTest {
     void setUp() {
         eventPublisher = mock(EventPublisher.class);
         gemSpawner = mock(GemSpawner.class);
+        when(gemSpawner.trySpawn(any(), anySet(), anyInt(), any())).thenReturn(java.util.Optional.empty());
         engine = new TurnEngine(eventPublisher, gemSpawner);
     }
 
@@ -101,7 +102,7 @@ class TurnEngineTest {
         assertEquals(1, session.getTurnCount());
         assertTrue(session.getExplored().contains(new Position(1, 0)));
         assertTrue(session.getExplored().contains(new Position(0, 0)));
-        verify(gemSpawner).trySpawn(session);
+        verify(gemSpawner).trySpawn(eq(maze), anySet(), eq(0), eq(session.getRandomSource()));
 
         ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
         verify(eventPublisher).publish(captor.capture());
@@ -121,6 +122,7 @@ class TurnEngineTest {
         // Move into WALL at (1,1): first step RIGHT to (1,0), then DOWN into WALL
         engine.playTurn(session, Direction.RIGHT);
         assertEquals(1, session.getTurnCount());
+        verify(gemSpawner, times(1)).trySpawn(any(), anySet(), anyInt(), any());
 
         assertThrows(IllegalArgumentException.class, () -> engine.playTurn(session, Direction.DOWN));
         assertEquals(1, session.getTurnCount());
@@ -233,7 +235,11 @@ class TurnEngineTest {
 
         assertEquals(Hero.START_LIVES - 1, session.getHero().lives());
         assertEquals(maze.entrance(), session.getHero().position());
-        verify(eventPublisher).publish(any(LifeLost.class));
+
+        ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher, times(2)).publish(captor.capture());
+        assertInstanceOf(HeroMoved.class, captor.getAllValues().get(0));
+        assertInstanceOf(LifeLost.class, captor.getAllValues().get(1));
     }
 
     @Test
@@ -250,7 +256,11 @@ class TurnEngineTest {
 
         assertEquals(Hero.START_LIVES - 1, session.getHero().lives());
         assertEquals(maze.entrance(), session.getHero().position());
-        verify(eventPublisher).publish(any(LifeLost.class));
+
+        ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher, times(2)).publish(captor.capture());
+        assertInstanceOf(HeroMoved.class, captor.getAllValues().get(0));
+        assertInstanceOf(LifeLost.class, captor.getAllValues().get(1));
     }
 
     @Test
@@ -266,7 +276,11 @@ class TurnEngineTest {
 
         assertEquals(Hero.START_LIVES - 1, session.getHero().lives());
         assertEquals(maze.entrance(), session.getHero().position());
-        verify(eventPublisher).publish(any(LifeLost.class));
+
+        ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher, times(2)).publish(captor.capture());
+        assertInstanceOf(HeroMoved.class, captor.getAllValues().get(0));
+        assertInstanceOf(LifeLost.class, captor.getAllValues().get(1));
     }
 
     @Test
@@ -284,7 +298,11 @@ class TurnEngineTest {
         // Rule R3: Only 1 life lost (from the well), no extra life lost at entrance
         assertEquals(Hero.START_LIVES - 1, session.getHero().lives());
         assertEquals(maze.entrance(), session.getHero().position());
-        verify(eventPublisher, times(1)).publish(any(LifeLost.class));
+
+        ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher, times(2)).publish(captor.capture());
+        assertInstanceOf(HeroMoved.class, captor.getAllValues().get(0));
+        assertInstanceOf(LifeLost.class, captor.getAllValues().get(1));
     }
 
     @Test
