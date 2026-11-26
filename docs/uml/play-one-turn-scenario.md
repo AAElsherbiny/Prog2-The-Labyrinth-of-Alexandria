@@ -57,11 +57,9 @@
 `HeroMoved` → (`TeleportedThroughLoophole` | `GemCollected` | `LifeLost`) → (`LifeLost` from the collision re-check) → (`GameEnded`).
 
 Each event carries the turn number, counted from 1.
-Points to confirm and record in DECISIONS.md
 
-The project spec does not settle these, so the team should fix them and note them.
+## Decisions
 
-Gem at the 5-life cap (A5a). The spec says the gem disappears. This draft also counts it as collected.
-Several life losses in one turn. After a well or contact in step 4 the hero is back on the ENTRANCE, and enemies can only stand on FLOOR cells, so the step 6 re-check cannot hit the hero again in the same turn. At most one life is lost per turn. Record this as a rule.
-Remaining steps after the game ends (A8, A9). This draft skips enemy movement and gem spawning once the game has ended.
-Illegal moves publish no event (A1). The spec says only that no turn is consumed.
+The points this scenario raised are decided and recorded in `DECISIONS.md`:
+R12 (gem at the 5-life cap), R13 (at most one life lost per turn),
+R14 (nothing moves after the game ends) and R15 (illegal moves publish no event).

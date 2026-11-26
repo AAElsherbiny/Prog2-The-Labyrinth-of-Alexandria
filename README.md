@@ -45,7 +45,9 @@ Full list with status: see `DECISIONS.md`. The main decisions:
   - Enemies do not spawn on the entrance.
 - **Collisions:** hero and enemy swapping places counts as a collision (one life lost). If the hero is returned to an entrance occupied by an enemy, no extra life is lost that turn.
 - **Hero:** can step on WELL and LOOPHOLE cells, which trigger the life loss and the teleport. Loophole partners are LOOPHOLE cells only, so the hero can never land on a gem or exit through one.
-- **Pending decisions:** explored-cell memory under fog-of-war, and the Hard strategy's behavior when no path to the hero exists.
+- **Shipped mazes:** `entrance-hall` (16×12) and `kom-el-shoqafa` (24×16), in `server/src/main/resources/mazes/`. Use the id as `mazeId` when starting a game.
+- **Pending decisions:** where the enemy-walkable region check lives (M5).
+
 
 ## API documentation
 

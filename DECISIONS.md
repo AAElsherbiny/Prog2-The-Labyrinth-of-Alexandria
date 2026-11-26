@@ -36,11 +36,11 @@ Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
 | R8 | Enemy has no legal move | Stays put. No strategy may crash on an empty list of legal neighbours | Agreed |
 | R9 | Restart | Same maze, level and seed, so the game replays identically | Agreed |
 | R10 | Hero lands on a gem or exit through a loophole | Cannot happen: loophole partners are LOOPHOLE cells, gems spawn only on FLOOR, exits are EXIT cells | Agreed |
-| R11 | Hard strategy finds no path to the hero | Stays put (implemented in `ShortestPathChaseStrategy`) | Open |
-| R12 | Gem collected at the 5-life cap | The gem still disappears and counts as collected, but adds no life; `GemCollected` carries the unchanged lives | Open (confirm with C) |
-| R13 | Several life losses in one turn | At most one. After a well or enemy contact the hero is back on the ENTRANCE, and enemies never stand there (R6), so the collision re-check cannot hit again | Open (confirm with C) |
-| R14 | Remaining steps after the game ends | Once a turn ends the game as WON or LOST, enemies do not move and no gem spawns | Open (confirm with C) |
-| R15 | Illegal move (WALL or off the grid) | Rejected, consumes no turn, publishes no event | Open (confirm with C) |
+| R11 | Hard strategy finds no path to the hero | Stays put (implemented in `ShortestPathChaseStrategy`) | Agreed |
+| R12 | Gem collected at the 5-life cap | The gem still disappears and counts as collected, but adds no life; `GemCollected` carries the unchanged lives | Agreed |
+| R13 | Several life losses in one turn | At most one. After a well or enemy contact the hero is back on the ENTRANCE, and enemies never stand there (R6), so the collision re-check cannot hit again | Agreed |
+| R14 | Remaining steps after the game ends | Once a turn ends the game as WON or LOST, enemies do not move and no gem spawns | Agreed |
+| R15 | Illegal move (WALL or off the grid) | Rejected, consumes no turn, publishes no event | Agreed |
 
 ### Enemy walkability (single source of truth)
 
@@ -78,9 +78,9 @@ A dead end with walls, a well and a loophole around it leaves an enemy with zero
 | # | Question | Decision | Status |
 |---|----------|----------|--------|
 | E1 | Event types | `HeroMoved`, `LifeLost`, `GemCollected`, `TeleportedThroughLoophole`, `GameEnded`. `DomainEvent` is sealed, so a `switch` over events is checked by the compiler | Agreed |
-| E2 | Event fields | `HeroMoved(turn, from, to)`, `LifeLost(turn, livesRemaining)`, `GemCollected(turn, position, livesAfter)`, `TeleportedThroughLoophole(turn, from, to)`, `GameEnded(turn, outcome)`. Turn is counted from 1 | Open (confirm with C, who publishes them) |
+| E2 | Event fields | `HeroMoved(turn, from, to)`, `LifeLost(turn, livesRemaining)`, `GemCollected(turn, position, livesAfter)`, `TeleportedThroughLoophole(turn, from, to)`, `GameEnded(turn, outcome)`. Turn is counted from 1 | Agreed |
 | E3 | Observers | One `EventBus` per game session. Notified in subscription order. A throwing observer is logged and the others still get the event. Observers return quickly and never call back into the engine | Agreed |
-| G1 | What is a free cell for a gem | A FLOOR cell with no hero, enemy or gem on it. The engine passes the occupied set to `GemSpawner.trySpawn` | Open (confirm with C) |
+| G1 | What is a free cell for a gem | A FLOOR cell with no hero, enemy or gem on it. The engine passes the occupied set to `GemSpawner.trySpawn` | Agreed |
 | G2 | Gem spawner draw order | Nothing if the board holds the maximum number of gems; otherwise one `nextDouble` for the probability check, then one `nextInt` over the free cells in row-major order. The engine calls it once per turn, after the collision re-check | Agreed |
 
 ---
@@ -95,7 +95,7 @@ The server decides what the player can see. The client only draws what it receiv
 | F2 | Vision radius | `v = 3` cells around the hero, configurable | Agreed |
 | F3 | Cell states in the DTO | `VISIBLE` (full detail), `EXPLORED` (layout only), `HIDDEN` (nothing useful) | Agreed |
 | F4 | What is shown where | Enemies and gems appear only on `VISIBLE` cells. `EXPLORED` cells show only the cell type, drawn dimmed | Agreed |
-| F5 | Memory of explored cells | Kept per game in `GameSession` (e.g. `Set<Position> explored`), updated every turn | **Open.** Fallback if time is short: show only the current radius, no memory |
+| F5 | Memory of explored cells | Kept per game in `GameSession.explored`, updated after every hero move by the `ExplorationTracker` observer | Agreed |
 | F6 | Compass under fog | Still points to the nearest exit | Agreed |
 | F7 | Engine impact | None. Enemy and gem logic ignore fog. Only the DTO assembler uses it. Do not design a DTO that assumes the full maze is always sent | Agreed |
 
@@ -144,9 +144,6 @@ Roles rotate in week 2 so nobody stays in one lane.
 
 | Item | Owner | Decide by |
 |------|-------|-----------|
-| F5: explored-cell memory or current radius only | A | next check-in |
-| Final REST/DTO shape under fog-of-war (`GameStateDto`) | C | end of week 1 |
-| R12 to R15, E2, G1: confirm the turn rules, event fields and free-cell definition | C | next check-in |
 | M5: where the enemy-walkable region check lives (loader or separate step) | D with B | next check-in |
 ---
 
