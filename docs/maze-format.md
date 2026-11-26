@@ -21,8 +21,9 @@ The first line is the top row (y = 0), and the first character is the left colum
 3. Only the characters above are allowed.
 4. Exactly one `S`, and at least one `E`.
 5. Each loophole digit appears exactly twice, or not at all. Up to nine pairs are possible.
-6. Every `E` must be reachable from `S` by walking through non-wall cells (up, down, left, right).
-   Teleporting through a loophole does not count as a connection for this check.
+6. Every E must be reachable by the hero from S. The hero walks up, down, left or right over floor, entrance and exit cells. Stepping on a loophole teleports him to its partner, so a maze may rely on loopholes to reach an exit. Walls and wells block. A loophole cell is never walked over, only used to jump.
+
+Border walls are customary but not required.
 
 Gems and enemies are not in the file. They are placed at runtime.
 

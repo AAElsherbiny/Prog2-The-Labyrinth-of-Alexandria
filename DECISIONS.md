@@ -85,6 +85,16 @@ The server decides what the player can see. The client only draws what it receiv
 
 ---
 
+## 4b. Maze format (owner: B)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| M1 | y-axis | `y = 0` is the top row and `x = 0` the left column. `UP` means `y - 1` | Agreed |
+| M2 | Reachability rule | Spec 2.1 asks that every exit be reachable from the entrance through non-wall cells, and says a graph search is enough. We read "reachable" as the hero's real moves: he walks over floor, entrance and exit cells and jumps through loopholes, so every cell he occupies is a non-wall cell. Wells block, because stepping on one returns him to the entrance. Every accepted maze is winnable, and a maze solvable only through a loophole is accepted | Agreed |
+| M3 | File format | Plain-text grid, see `docs/maze-format.md`. Shipped mazes are `server/src/main/resources/mazes/<id>.txt`; the id is the file name without `.txt` | Agreed |
+| M4 | Parsing strictness | No blank lines, no trailing spaces, no comments. One final newline (and Windows line endings) is allowed. Border walls are customary but not required | Agreed |
+| M5 | Enemy-walkable region check (see "Stuck enemies" in section 2) | Does it live in `TextMazeLoader` or in a separate validation step? Enemies cannot use loopholes, so it is a different rule from M2 | **Open** |
+
 ## 5. Roles (week 1)
 
 | Member | Area |
@@ -120,9 +130,11 @@ Roles rotate in week 2 so nobody stays in one lane.
 | F5: explored-cell memory or current radius only | A | next check-in |
 | Confirm Spring Boot 4.1 + Java 25 + JaCoCo + Mockito work together | A | day 1 |
 | Final REST/DTO shape under fog-of-war (`GameStateDto`) | C | end of week 1 |
+| M5: where the enemy-walkable region check lives (loader or separate step) | D with B | next check-in |
 
 ---
 
 ## 8. Assumptions for the README
 
 These decisions are copied into the README as required by the spec ("state your decision in the README and be ready to justify it"): fog-of-war yes, compass straight-line, restart replays the same seed, enemies per level, and the rule for every edge case above.
+Also copy M2 (the reachability rule) and M4 (parsing strictness) in maze format
