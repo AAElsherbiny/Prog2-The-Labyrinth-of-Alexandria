@@ -14,7 +14,7 @@ Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
 |---|----------|-------|--------|
 | T1 | Language / JDK | Java 25 | Agreed |
 | T2 | Build tool | Maven with the wrapper (`mvnw`) | Agreed |
-| T3 | Spring Boot | 4.1. Fall back to the latest 3.5.x if JaCoCo or Mockito break | Agreed |
+| T3 | Spring Boot | 4.1. confirmed working with Java 25 and JaCoCo (`./mvnw test` passes) | Agreed |
 | T4 | Coverage | JaCoCo (current release) configured from day 1; report must show in `mvn test` | Agreed |
 | T5 | Javadoc | `maven-javadoc-plugin` configured from day 1 | Agreed |
 | T6 | Angular | Current stable version, same for all four members | Agreed |
@@ -31,16 +31,20 @@ Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
 | R3 | Hero sent to the entrance while an enemy stands there | No extra life lost that turn | Agreed |
 | R4 | Hero and enemy swap places | Counts as a collision (one life lost) | Agreed |
 | R5 | Enemy on a gem | Allowed; enemies do not collect gems | Agreed |
-| R6 | Enemy on the entrance | Not allowed at spawn | Agreed |
+| R6 | Enemy on the entrance | Never: enemies stand only on FLOOR cells | Agreed |
 | R7 | Enemies and WALL / WELL / LOOPHOLE cells | Never enter them (spec 2.3). They are treated like walls for enemy movement | Agreed |
 | R8 | Enemy has no legal move | Stays put. No strategy may crash on an empty list of legal neighbours | Agreed |
 | R9 | Restart | Same maze, level and seed, so the game replays identically | Agreed |
 | R10 | Hero lands on a gem or exit through a loophole | Cannot happen: loophole partners are LOOPHOLE cells, gems spawn only on FLOOR, exits are EXIT cells | Agreed |
-| R11 | Hard strategy finds no path to the hero | **Open.** Proposed: stay put | Open |
+| R11 | Hard strategy finds no path to the hero |  Stays put (implemented in `ShortestPathChaseStrategy`) | Open |
+| R12 | Gem collected at the 5-life cap | The gem still disappears and counts as collected, but adds no life; `GemCollected` carries the unchanged lives | Open (confirm with C) |
+| R13 | Several life losses in one turn | At most one. After a well or enemy contact the hero is back on the ENTRANCE, and enemies never stand there (R6), so the collision re-check cannot hit again | Open (confirm with C) |
+| R14 | Remaining steps after the game ends | Once a turn ends the game as WON or LOST, enemies do not move and no gem spawns | Open (confirm with C) |
+| R15 | Illegal move (WALL or off the grid) | Rejected, consumes no turn, publishes no event | Open (confirm with C) |
 
 ### Enemy walkability (single source of truth)
 
-All enemy movement and placement goes through one method, `Maze.isEnemyWalkable(position)`. It returns false for WALL, WELL, LOOPHOLE and off-grid cells. All three strategies, the spawner and the maze validator use it. If the client changes the rule, only this method changes.
+All enemy movement and placement goes through one method, `Maze.isEnemyWalkable(position)`. It returns true only for FLOOR cells, so it is false for WALL, WELL, LOOPHOLE, ENTRANCE, EXIT and off-grid cells. All three strategies, the spawner and the maze validator use it. If the client changes the rule, only this method changes.
 
 (The hero is different: the hero **can** step on WELL and LOOPHOLE cells, because that triggers the life loss and the teleport.)
 
@@ -62,10 +66,22 @@ A dead end with walls, a well and a loophole around it leaves an enemy with zero
 | D2 | Compass | Straight-line bearing to the nearest exit | Agreed |
 | D3 | "Nearest" exit | Straight-line distance for now. Switch to BFS path length later if time allows | Agreed |
 | D4 | Enemies per level | Easy 2, Medium 3, Hard 4 (spec minimum is 2) | Agreed |
-| D5 | Randomness | `RandomSource` interface, constructor-injected into the spawner and the strategies; implementation wraps a seeded `java.util.Random`. No `Math.random()` anywhere | Agreed |
+| D5 | Randomness | `RandomSource` interface, constructor-injected into the spawner and the strategies; implementation wraps a seeded `java.util.Random`. No `Math.random()` anywhere. The same seed gives the same draws in the same order, so no extra or reordered draws | Agreed |
 | D6 | Pathfinding | One shared `PathFinder` (BFS), owned by D, used by the maze validator and by `ShortestPathChaseStrategy`. No second BFS | Agreed |
 | D7 | Domain independence | The domain imports nothing from `org.springframework.web` and is playable with no server | Agreed |
 | D8 | Game rules in the client | None. The client never decides that a life was lost | Agreed |
+
+---
+
+## 3b. Events and gems
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| E1 | Event types | `HeroMoved`, `LifeLost`, `GemCollected`, `TeleportedThroughLoophole`, `GameEnded`. `DomainEvent` is sealed, so a `switch` over events is checked by the compiler | Agreed |
+| E2 | Event fields | `HeroMoved(turn, from, to)`, `LifeLost(turn, livesRemaining)`, `GemCollected(turn, position, livesAfter)`, `TeleportedThroughLoophole(turn, from, to)`, `GameEnded(turn, outcome)`. Turn is counted from 1 | Open (confirm with C, who publishes them) |
+| E3 | Observers | One `EventBus` per game session. Notified in subscription order. A throwing observer is logged and the others still get the event. Observers return quickly and never call back into the engine | Agreed |
+| G1 | What is a free cell for a gem | A FLOOR cell with no hero, enemy or gem on it. The engine passes the occupied set to `GemSpawner.trySpawn` | Open (confirm with C) |
+| G2 | Gem spawner draw order | Nothing if the board holds the maximum number of gems; otherwise one `nextDouble` for the probability check, then one `nextInt` over the free cells in row-major order. The engine calls it once per turn, after the collision re-check | Agreed |
 
 ---
 
@@ -116,11 +132,9 @@ Roles rotate in week 2 so nobody stays in one lane.
 
 | Item | Owner | Decide by |
 |------|-------|-----------|
-| R11: Hard strategy fallback when no path exists | D | next check-in |
 | F5: explored-cell memory or current radius only | A | next check-in |
-| Confirm Spring Boot 4.1 + Java 25 + JaCoCo + Mockito work together | A | day 1 |
 | Final REST/DTO shape under fog-of-war (`GameStateDto`) | C | end of week 1 |
-
+| R12 to R15, E2, G1: confirm the turn rules, event fields and free-cell definition | C | next check-in |
 ---
 
 ## 8. Assumptions for the README
