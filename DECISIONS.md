@@ -14,7 +14,7 @@ Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
 |---|----------|-------|--------|
 | T1 | Language / JDK | Java 25 | Agreed |
 | T2 | Build tool | Maven with the wrapper (`mvnw`) | Agreed |
-| T3 | Spring Boot | 4.1. confirmed working with Java 25 and JaCoCo (`./mvnw test` passes) | Agreed |
+| T3 | Spring Boot | 4.1, confirmed working with Java 25 and JaCoCo (`./mvnw test` passes) | Agreed |
 | T4 | Coverage | JaCoCo (current release) configured from day 1; report must show in `mvn test` | Agreed |
 | T5 | Javadoc | `maven-javadoc-plugin` configured from day 1 | Agreed |
 | T6 | Angular | Current stable version, same for all four members | Agreed |
@@ -36,7 +36,7 @@ Status values: **Agreed** (team accepted), **Open** (needs an owner and a date).
 | R8 | Enemy has no legal move | Stays put. No strategy may crash on an empty list of legal neighbours | Agreed |
 | R9 | Restart | Same maze, level and seed, so the game replays identically | Agreed |
 | R10 | Hero lands on a gem or exit through a loophole | Cannot happen: loophole partners are LOOPHOLE cells, gems spawn only on FLOOR, exits are EXIT cells | Agreed |
-| R11 | Hard strategy finds no path to the hero |  Stays put (implemented in `ShortestPathChaseStrategy`) | Open |
+| R11 | Hard strategy finds no path to the hero | Stays put (implemented in `ShortestPathChaseStrategy`) | Open |
 | R12 | Gem collected at the 5-life cap | The gem still disappears and counts as collected, but adds no life; `GemCollected` carries the unchanged lives | Open (confirm with C) |
 | R13 | Several life losses in one turn | At most one. After a well or enemy contact the hero is back on the ENTRANCE, and enemies never stand there (R6), so the collision re-check cannot hit again | Open (confirm with C) |
 | R14 | Remaining steps after the game ends | Once a turn ends the game as WON or LOST, enemies do not move and no gem spawns | Open (confirm with C) |
@@ -101,6 +101,18 @@ The server decides what the player can see. The client only draws what it receiv
 
 ---
 
+## 4b. Maze format (owner: B)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| M1 | y-axis | `y = 0` is the top row and `x = 0` the left column. `UP` means `y - 1` | Agreed |
+| M2 | Reachability rule | Spec 2.1 asks that every exit be reachable from the entrance through non-wall cells, and says a graph search is enough. We read "reachable" as the hero's real moves: he walks over floor, entrance and exit cells and jumps through loopholes, so every cell he occupies is a non-wall cell. Wells block, because stepping on one returns him to the entrance. Every accepted maze is winnable, and a maze solvable only through a loophole is accepted | Agreed |
+| M3 | File format | Plain-text grid, see `docs/maze-format.md`. Shipped mazes are `server/src/main/resources/mazes/<id>.txt`; the id is the file name without `.txt` | Agreed |
+| M4 | Parsing strictness | No blank lines, no trailing spaces, no comments. One final newline (and Windows line endings) is allowed. Border walls are customary but not required | Agreed |
+| M5 | Enemy-walkable region check (see "Stuck enemies" in section 2) | Does it live in `TextMazeLoader` or in a separate validation step? Enemies cannot use loopholes, so it is a different rule from M2 | **Open** |
+
+---
+
 ## 5. Roles (week 1)
 
 | Member | Area |
@@ -135,8 +147,10 @@ Roles rotate in week 2 so nobody stays in one lane.
 | F5: explored-cell memory or current radius only | A | next check-in |
 | Final REST/DTO shape under fog-of-war (`GameStateDto`) | C | end of week 1 |
 | R12 to R15, E2, G1: confirm the turn rules, event fields and free-cell definition | C | next check-in |
+| M5: where the enemy-walkable region check lives (loader or separate step) | D with B | next check-in |
 ---
 
 ## 8. Assumptions for the README
 
 These decisions are copied into the README as required by the spec ("state your decision in the README and be ready to justify it"): fog-of-war yes, compass straight-line, restart replays the same seed, enemies per level, and the rule for every edge case above.
+Also copy M2 (the reachability rule) and M4 (parsing strictness) in maze format.
