@@ -3,6 +3,7 @@ package com.alexu.cse223.labyrinth.adapter;
 import com.alexu.cse223.labyrinth.api.dto.HudDto;
 import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameObserver;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import java.util.List;
 
@@ -22,11 +23,33 @@ public class HudProjector implements GameObserver {
      * @param exits    the maze exits, used for the compass; at least one
      * @param level    the level id shown on the HUD
      */
-    public HudProjector(Position entrance, List<Position> exits, String level) {
-        throw new UnsupportedOperationException("TODO A: HudProjector constructor");
-    }
 
-    /**
+        //Things that never change during a game ----
+        private final Position entrance;
+        private final List<Position> exits;
+        private final String level;
+
+        //Things that change as events arrive ----
+        private int lives;
+        private Position position;
+        private int turn;
+        private int gemsCollected;
+        private String status;
+
+    public HudProjector(Position entrance, List<Position> exits, String level) {
+        //Remember the fixed facts about this game
+        this.entrance = entrance;
+        this.exits = exits;
+        this.level = level;
+
+        // Starting values of a new game
+        this.lives = Hero.START_LIVES;   // 3
+        this.position = entrance;        // the hero starts on the entrance
+        this.turn = 0;                   // no move yet
+        this.gemsCollected = 0;
+        this.status = "RUNNING";
+    }
+        /**
      * Updates the stored HUD values from one event and recomputes the compass bearing.
      *
      * @param event any domain event; every type is handled
