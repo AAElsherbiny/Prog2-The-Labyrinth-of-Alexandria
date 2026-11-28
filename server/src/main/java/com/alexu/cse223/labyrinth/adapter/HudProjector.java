@@ -1,5 +1,10 @@
 package com.alexu.cse223.labyrinth.adapter;
-
+import com.alexu.cse223.labyrinth.api.dto.PositionDto;
+import com.alexu.cse223.labyrinth.domain.events.GameEnded;
+import com.alexu.cse223.labyrinth.domain.events.GemCollected;
+import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
+import com.alexu.cse223.labyrinth.domain.events.LifeLost;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
 import com.alexu.cse223.labyrinth.api.dto.HudDto;
 import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameObserver;
@@ -56,7 +61,25 @@ public class HudProjector implements GameObserver {
      */
     @Override
     public void onEvent(DomainEvent event) {
-        throw new UnsupportedOperationException("TODO A: HudProjector.onEvent");
+        turn = event.turn();   // every event knows its turn number
+
+        switch (event) {
+            case HeroMoved moved -> position = moved.to();
+
+            case TeleportedThroughLoophole jump -> position = jump.to();
+
+            case LifeLost lost -> {
+                lives = lost.livesRemaining();
+                position = entrance;           // after losing a life, back to the start
+            }
+
+            case GemCollected gem -> {
+                gemsCollected++;               // ++ means "add 1"
+                lives = gem.livesAfter();      // the engine already applied the 5-life cap
+            }
+
+            case GameEnded ended -> status = ended.outcome().name();   // "WON" or "LOST"
+        }
     }
 
     /**
@@ -65,6 +88,18 @@ public class HudProjector implements GameObserver {
      * @return a new DTO
      */
     public HudDto currentHud() {
-        throw new UnsupportedOperationException("TODO A: currentHud");
+        Position exit = Compass.nearestExit(position, exits);
+        String bearing = Compass.bearing(position, exit);
+        double degrees = (bearing == null) ? 0.0 : Compass.degrees(position, exit);
+
+        return new HudDto(
+                lives,
+                new PositionDto(position.x(), position.y()),
+                turn,
+                gemsCollected,
+                level,
+                bearing,
+                degrees,
+                status);
     }
 }
