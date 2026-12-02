@@ -3,38 +3,40 @@ package com.alexu.cse223.labyrinth.adapter;
 import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameObserver;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Observer that collects the events of the current turn, so a move can return them
  * ("GameStateDto + events of the turn", spec 3.1).
- *
- * <p>Owner: A. Day-1 stub: the bodies are filled in during the week.
  */
 public class TurnEventLog implements GameObserver {
-
+    /** The events received since the last drain()"which make the list empty", in arrival order. */
+    private final List<DomainEvent> events = new ArrayList<>();
     /**
      * Creates an empty log.
      */
     public TurnEventLog() {
-        // nothing to set up yet
+        // the list above starts empty; nothing else to set up
     }
 
     /**
-     * Appends the event to the log.
+     * put the event at the end of the list.
      *
      * @param event the published event
      */
     @Override
     public void onEvent(DomainEvent event) {
-        throw new UnsupportedOperationException("TODO A: TurnEventLog.onEvent");
+        events.add(event);
     }
 
     /**
-     * Returns the events collected since the last call and empties the log.
+     * when the turn is over, return the events and empty the list for the next turn.
      *
      * @return the events in the order they were published; empty if none
      */
     public List<DomainEvent> drain() {
-        throw new UnsupportedOperationException("TODO A: drain");
+        List<DomainEvent> thisTurn = List.copyOf(events); //make a copy of the list so we can return it without exposing our own list
+        events.clear(); //empty our own list for the next turn
+        return thisTurn;
     }
 }
