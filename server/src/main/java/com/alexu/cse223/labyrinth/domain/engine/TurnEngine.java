@@ -49,16 +49,15 @@ public class TurnEngine {
      * @param session   active game session to mutate
      * @param direction movement direction chosen by the player
      * @throws NullPointerException     if any argument is null
-     * @throws GameFinishedException    if the game has already finished (WON or LOST)
-     * @throws IllegalMoveException     if the move targets an off-grid cell or a WALL;
-     *                                  nothing changes and no event is published
+     * @throws IllegalStateException    if the game has already finished (WON or LOST)
+     * @throws IllegalArgumentException if the move targets an off-grid cell or a WALL
      */
     public void playTurn(GameSession session, Direction direction) {
         Objects.requireNonNull(session, "session must not be null");
         Objects.requireNonNull(direction, "direction must not be null");
 
         if (session.getOutcome() != null) {
-            throw new GameFinishedException(session.getGameId(), session.getOutcome());
+            throw new IllegalStateException("Cannot play a turn on a finished game: " + session.getOutcome());
         }
 
         Maze maze = session.getMaze();
@@ -67,7 +66,7 @@ public class TurnEngine {
         Position targetPos = heroOldPos.move(direction);
 
         if (!maze.isWalkable(targetPos)) {
-            throw new IllegalMoveException(targetPos);
+            throw new IllegalArgumentException("Illegal move to " + targetPos);
         }
 
         List<DomainEvent> turnEvents = new ArrayList<>();
@@ -84,6 +83,7 @@ public class TurnEngine {
         if (landedCell == CellType.EXIT) {
             session.setOutcome(GameOutcome.WON);
             turnEvents.add(new GameEnded(session.getTurnCount(), GameOutcome.WON));
+            revealAround(session, hero.position());
             publishAll(turnEvents);
             return;
 
@@ -107,6 +107,7 @@ public class TurnEngine {
         }
 
         if (checkDefeat(session, turnEvents)) {
+            revealAround(session, hero.position());
             publishAll(turnEvents);
             return;
         }
@@ -161,12 +162,13 @@ public class TurnEngine {
         if (enemyCollision && !returnedToEntranceThisTurn) {
             applyLifeLossAndReset(session, turnEvents);
             if (checkDefeat(session, turnEvents)) {
-                    publishAll(turnEvents);
+                revealAround(session, hero.position());
+                publishAll(turnEvents);
                 return;
             }
         }
 
-        // 5. Spawn gem on free FLOOR cell and publish events
+        // 5. Spawn gem on free FLOOR cell, update fog-of-war, and publish events
         Set<Position> occupied = new HashSet<>(session.getGems());
         occupied.add(hero.position());
         for (Enemy enemy : enemies) {
@@ -176,6 +178,7 @@ public class TurnEngine {
         gemSpawner.trySpawn(maze, occupied, session.getGems().size(), session.getRandomSource())
                 .ifPresent(session.getGems()::add);
 
+        revealAround(session, hero.position());
         publishAll(turnEvents);
     }
 
@@ -204,6 +207,19 @@ public class TurnEngine {
             }
         }
         return false;
+    }
+
+    private void revealAround(GameSession session, Position center) {
+        Maze maze = session.getMaze();
+        int radius = Hero.VISION_RADIUS;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                Position candidate = new Position(center.x() + dx, center.y() + dy);
+                if (maze.isInside(candidate)) {
+                    session.getExplored().add(candidate);
+                }
+            }
+        }
     }
 
     private void publishAll(List<DomainEvent> events) {

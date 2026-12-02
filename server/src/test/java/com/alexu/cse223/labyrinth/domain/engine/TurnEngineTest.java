@@ -92,7 +92,7 @@ class TurnEngineTest {
     }
 
     @Test
-    void legalMoveUpdatesHeroTurnAndPublishesEvent() {
+    void legalMoveUpdatesHeroTurnFogAndPublishesEvent() {
         Maze maze = buildMaze();
         GameSession session = newSession(maze, List.of());
 
@@ -100,7 +100,8 @@ class TurnEngineTest {
 
         assertEquals(new Position(1, 0), session.getHero().position());
         assertEquals(1, session.getTurnCount());
-        assertTrue(session.getExplored().isEmpty()); // fog-of-war is the ExplorationTracker's job (F7)
+        assertTrue(session.getExplored().contains(new Position(1, 0)));
+        assertTrue(session.getExplored().contains(new Position(0, 0)));
         verify(gemSpawner).trySpawn(eq(maze), anySet(), eq(0), eq(session.getRandomSource()));
 
         ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);

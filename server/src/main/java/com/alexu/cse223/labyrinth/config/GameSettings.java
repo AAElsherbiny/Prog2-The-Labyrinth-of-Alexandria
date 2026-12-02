@@ -1,11 +1,9 @@
 package com.alexu.cse223.labyrinth.config;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 /**
  * Tunable numbers of the game, read from {@code application.properties} under the
- * {@code labyrinth.} prefix. Spring matches each property to a component by name, for example
- * {@code labyrinth.gem-probability} fills {@code gemProbability}. {@link GameConfig} enables it.
+ * {@code labyrinth.} prefix. C adds {@code @ConfigurationProperties(prefix = "labyrinth")} and
+ * enables it when wiring the beans.
  *
  * <p>Owner: C.
  *
@@ -16,7 +14,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param mediumSensingRadius        how far a MEDIUM enemy senses the hero
  * @param visionRadius               fog-of-war vision radius (decision F2: 3)
  */
-@ConfigurationProperties(prefix = "labyrinth")
 public record GameSettings(
         double gemProbability,
         int maxGems,

@@ -113,35 +113,6 @@ The server decides what the player can see. The client only draws what it receiv
 
 ---
 
-## 4c. Building a game, fog and the game-state DTO (owner: B)
-
-Paste this section into `DECISIONS.md` in the same pull request as the code.
-
-| # | Question | Decision | Status |
-|---|----------|----------|--------|
-| V1 | Shape of the vision area | A square around the hero: a cell is visible when both its horizontal and vertical distance to the hero are at most the radius (default 3). Walls do not block sight | Agreed |
-| V2 | Who fills the explored set | The `ExplorationTracker` observer, from events only. `TurnEngine` has no fog code any more (F7) | Agreed |
-| V3 | Which cells count as seen | The engine publishes its events after the turn, so the tracker reveals around every cell an event names: the cell the hero stepped onto, the loophole she arrived at, and the entrance after a life is lost. This is slightly more than before, when only the final cell of the turn was revealed | Agreed |
-| V4 | What the state DTO contains | One `CellDto` per cell in row-major order (type is null when HIDDEN); enemies and gems only on VISIBLE cells (gems sorted by row, then column); the hero always; status `RUNNING`, `WON` or `LOST`; a score only once the game has ended | Agreed |
-| B1 | Builder defaults | Seed: `System.nanoTime()` (the facade always passes one, so restart can reuse it); game id: a random UUID; random source: seeded from the seed; enemy count: the level's own | Agreed |
-| B2 | Build order | Random source, then the hero on the entrance, then the enemies from `EnemyFactory`, then the session. The same seed therefore always makes the same draws | Agreed |
-| B3 | Gem settings | Not part of the builder. Gem probability and the gem limit belong to `GemSpawner` | Agreed |
-| B4 | Maze catalogue | A maze is read once, when it is registered, and the immutable `Maze` is shared by every game. A broken maze file stops the server at start-up. Ids: `entrance-hall`, `kom-el-shoqafa`. An unknown id is `UnknownMazeException` (HTTP 400) | Agreed |
-
----
-
-## 4d. Facade and wiring (owner: C)
-
-| # | Question | Decision | Status |
-|---|----------|----------|--------|
-| C1 | Id after restart | The restarted game keeps its id, maze, level, player name and seed (R9), so the client's URL stays valid | Agreed |
-| C2 | Two requests for one game | The facade locks that game (`synchronized` on its `LiveGame`) for move, get, hud and restart. Other games are not blocked | Agreed |
-| C3 | Seed when the client sends none | `System.nanoTime()` | Agreed |
-| C4 | Property names | Flat, matching the `GameSettings` fields: `labyrinth.gem-probability`, `max-gems`, `enemy-min-distance-from-entrance`, `medium-sensing-radius`, `vision-radius` | Agreed |
-| C5 | Coverage threshold | `jacoco.minimum` = 0.70 for Milestone 2 | Agreed |
-
----
-
 ## 5. Roles (week 1)
 
 | Member | Area |
