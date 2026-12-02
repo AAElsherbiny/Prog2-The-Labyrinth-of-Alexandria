@@ -83,7 +83,6 @@ public class TurnEngine {
         if (landedCell == CellType.EXIT) {
             session.setOutcome(GameOutcome.WON);
             turnEvents.add(new GameEnded(session.getTurnCount(), GameOutcome.WON));
-            revealAround(session, hero.position());
             publishAll(turnEvents);
             return;
 
@@ -107,7 +106,6 @@ public class TurnEngine {
         }
 
         if (checkDefeat(session, turnEvents)) {
-            revealAround(session, hero.position());
             publishAll(turnEvents);
             return;
         }
@@ -162,13 +160,12 @@ public class TurnEngine {
         if (enemyCollision && !returnedToEntranceThisTurn) {
             applyLifeLossAndReset(session, turnEvents);
             if (checkDefeat(session, turnEvents)) {
-                revealAround(session, hero.position());
-                publishAll(turnEvents);
+                    publishAll(turnEvents);
                 return;
             }
         }
 
-        // 5. Spawn gem on free FLOOR cell, update fog-of-war, and publish events
+        // 5. Spawn gem on free FLOOR cell and publish events
         Set<Position> occupied = new HashSet<>(session.getGems());
         occupied.add(hero.position());
         for (Enemy enemy : enemies) {
@@ -178,7 +175,6 @@ public class TurnEngine {
         gemSpawner.trySpawn(maze, occupied, session.getGems().size(), session.getRandomSource())
                 .ifPresent(session.getGems()::add);
 
-        revealAround(session, hero.position());
         publishAll(turnEvents);
     }
 
@@ -207,19 +203,6 @@ public class TurnEngine {
             }
         }
         return false;
-    }
-
-    private void revealAround(GameSession session, Position center) {
-        Maze maze = session.getMaze();
-        int radius = Hero.VISION_RADIUS;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                Position candidate = new Position(center.x() + dx, center.y() + dy);
-                if (maze.isInside(candidate)) {
-                    session.getExplored().add(candidate);
-                }
-            }
-        }
     }
 
     private void publishAll(List<DomainEvent> events) {
