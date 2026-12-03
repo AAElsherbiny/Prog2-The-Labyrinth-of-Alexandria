@@ -51,7 +51,19 @@ Full list with status: see `DECISIONS.md`. The main decisions:
 
 ## API documentation
 
-TODO: endpoints, request and response bodies, and error codes (400, 404, 409).
+Base URL `http://localhost:8080/api`. `docs/api.sh` plays a short game with curl. The HTTP controller and error handler are D's part; each endpoint calls one `GameFacade` method.
+
+| Method and path | Body | Response | Success | Errors |
+|---|---|---|---|---|
+| `GET /mazes` | none | list of `{id,name,width,height}` | 200 | |
+| `POST /games` | `{"playerName","mazeId","level","seed"?}` | game state | 201 | 400 missing field, unknown maze or level |
+| `GET /games/{id}` | none | game state | 200 | 404 |
+| `POST /games/{id}/moves` | `{"direction":"UP\|DOWN\|LEFT\|RIGHT"}` | `{state, events}` | 200 | 400 wall or bad direction, 404, 409 game finished |
+| `GET /games/{id}/hud` | none | HUD | 200 | 404 |
+| `POST /games/{id}/restart` | none | game state (same id and seed) | 200 | 404 |
+| `DELETE /games/{id}` | none | empty | 204 | 404 |
+
+Error body: `{"timestamp","status","error","message","path"}`.
 
 ## Team
 
