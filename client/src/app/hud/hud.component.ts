@@ -1,4 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { GameStore } from '../game-store';
 import { HudDto } from '../models';
 
 /** Shows lives, position, turn, gems, level and the compass. Draws only what it is given. */
@@ -11,6 +13,28 @@ export class HudComponent {
   /** The HUD to draw; the game page passes it with [hud]="store.hud()". */
   hud = input.required<HudDto>(); // hud is a signal, so the template will automatically update when the HUD changes. The game page passes it with [hud]="store.hud()".
 
+  /** True for a short moment after a LifeLost event; the template adds the "flash" class. */
+  flashHeart = signal(false);
+
   /** One entry per life, so the template can draw one heart each. */
   hearts = computed(() => Array(this.hud().lives).fill(0));
+
+
+  /**
+   * CSS rotation for the compass arrow.
+   * Server: 0 = east, 90 = north (counter-clockwise). CSS rotate() turns clockwise, so we use the negative.
+   */
+  arrowRotation = computed(() => `rotate(${-this.hud().bearingDegrees}deg)`);
+
+  /**
+   * Angular creates the component, so the constructor runs once when the HUD first appears.
+   */
+  constructor() {
+    inject(GameStore).events$.pipe(takeUntilDestroyed()).subscribe(e => {
+      if (e.type === 'LifeLost') {          // react to the server's event; never calculate lives here
+        this.flashHeart.set(true);
+        setTimeout(() => this.flashHeart.set(false), 600);
+      }
+    });
+  }
 }

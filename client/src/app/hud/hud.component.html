@@ -3,13 +3,15 @@
  * it decides how to display the data that exists in .ts file.
  */
 <div class="hud">
-  <div class="hearts">
+  <div class="hearts" [class.flash]="flashHeart()">
     @for (h of hearts(); track $index) { <span>&#10084;</span> }
   </div>
   <div class="position">Position ({{ hud().position.x }}, {{ hud().position.y }}) · Turn {{ hud().turn }}</div>
   <div class="gems">Gems {{ hud().gemsCollected }} · Level {{ hud().level }}</div>
   @if (hud().bearing) {
-    <div class="compass">Exit: {{ hud().bearing }}</div>
+    <div class="compass">
+      <span class="arrow" [style.transform]="arrowRotation()">&#10142;</span> {{ hud().bearing }}
+    </div>
   } @else {
     <div class="compass">On the exit</div>
   }
