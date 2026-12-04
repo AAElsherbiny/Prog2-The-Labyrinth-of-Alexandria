@@ -1,0 +1,3 @@
+.hud { display: flex; flex-direction: column; gap: 6px; font-family: sans-serif; min-width: 180px; }
+.hearts span { color: #97281c; font-size: 1.4rem; margin-right: 2px; }
+.compass { font-weight: bold; }
