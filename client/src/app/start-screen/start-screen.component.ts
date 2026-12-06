@@ -57,6 +57,11 @@ export class StartScreenComponent {
       this.seedValid(),
   );
 
+  /** Display name for a level id; the ids stay as the server sends them. */
+  levelLabel(id: string): string {
+    return id === 'MEDIUM' ? 'INTERMEDIATE' : id;
+  }
+
   constructor() {
     this.loadLists();
   }
