@@ -6,7 +6,6 @@
 }
 @if (loadStatus() === 'error') {
   <p class="status-message error-message">
-    Could not load the mazes and levels. Check that the server is running.
     <button type="button" (click)="loadLists()">Try again</button>
   </p>
 }
@@ -50,11 +49,9 @@
       inputmode="numeric"
       [value]="seedText()"
       (input)="seedText.set($any($event.target).value)"
+      (blur)="checkSeed()"
     />
   </label>
-  @if (!seedValid()) {
-    <p class="field-error">The seed must be a whole number.</p>
-  }
 
   <button type="submit" [disabled]="!canStart()">Start</button>
 </form>

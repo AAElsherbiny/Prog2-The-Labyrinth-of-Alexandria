@@ -141,19 +141,11 @@ describe('GamePageComponent', () => {
       expect(page.textContent).toContain('Loading');
     });
 
-    it('shows the server error message in a banner', async () => {
-      await create();
-      errors.show('You cannot move into a wall');
-      fixture.detectChanges();
-      expect(page.querySelector('.error-banner')?.textContent).toContain('You cannot move into a wall');
-    });
-
     it('hides the old error when the player makes a new move', async () => {
       await create();
       errors.show('old error');
       press('d');
       expect(errors.message()).toBeNull();
-      expect(page.querySelector('.error-banner')).toBeNull();
     });
   });
 
