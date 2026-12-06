@@ -37,7 +37,7 @@
     <select name="level" [value]="level()" (change)="level.set($any($event.target).value)">
       <option value="">-- choose a level --</option>
       @for (l of levels(); track l) {
-        <option [value]="l">{{ l }}</option>
+        <option [value]="l">{{ levelLabel(l) }}</option>
       }
     </select>
   </label>
