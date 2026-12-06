@@ -32,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Tests the seven endpoints with a mocked {@link GameFacade}: each must return its success status
+ * Tests the eight endpoints with a mocked {@link GameFacade}: each must return its success status
  * and call the facade exactly once with the right arguments. Error mapping is tested in
  * {@code GlobalExceptionHandlerTest}.
  */
@@ -48,6 +48,20 @@ class GameControllerTest {
     private static GameStateDto state(String id) {
         return new GameStateDto(id, "Sara", "maze1", "HARD", 8, 8, List.of(),
                 new PositionDto(1, 1), 3, 0, 0, List.of(), List.of(), "RUNNING", null);
+    }
+
+    @Test
+    void levelsReturns200AndTheRegistryIds() throws Exception {
+        when(facade.levels()).thenReturn(List.of("EASY", "MEDIUM", "HARD"));
+
+        mvc.perform(get("/api/levels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0]").value("EASY"))
+                .andExpect(jsonPath("$[2]").value("HARD"));
+
+        verify(facade).levels();
+        verifyNoMoreInteractions(facade);
     }
 
     @Test
