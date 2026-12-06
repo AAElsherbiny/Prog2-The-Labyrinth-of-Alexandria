@@ -174,6 +174,21 @@ Component CSS files are for **layout only** (sizes, grids, spacing).
 
 ---
 
+## 4g. The maze board (owner: B)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| MB1 | Who applies fog-of-war | The server (F1, F4). The board draws what it receives: a hidden cell arrives with type `null` and is drawn in `--cell-fog`, and enemies and gems on cells the player cannot see are not in the lists. There is no fog logic in TypeScript | Agreed |
+| MB2 | Several things on one cell | One symbol per cell: the hero over an enemy, an enemy over a gem. This is drawing order only, not a rule | Agreed |
+| MB3 | How an explored cell looks | Its terrain colour, dimmed (opacity 0.45). The server sends no enemies or gems for it | Agreed |
+| MB4 | Size of the board | Cells are 22 px, and shrink for wide mazes with `min(22px, calc(90vw / width))` so up to 40 columns fit on screen | Agreed |
+| MB5 | Colours | Only the variables from `styles.css` (U2, U3): `--cell-*` for the terrain, `--hero`, `--enemy`, `--gem` for the symbols, `--border` for the lines between cells. The component CSS holds no raw colour | Agreed |
+| MB6 | Legend | A fixed list of colours and symbols under the board. It holds no data from the server | Agreed |
+| MB7 | Where the drawing logic lives | `buildBoardCells` in `board-cells.ts` is a plain function with no Angular code, so it is tested on its own. The component only calls it and draws the result | Agreed |
+| MB8 | Models | `models.ts` mirrors the Java records in `api/dto` field for field. It changes only together with the Java record, in one pull request | Agreed |
+
+---
+
 ## 5. Roles (week 1)
 
 | Member | Area |
