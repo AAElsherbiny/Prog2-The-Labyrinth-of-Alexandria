@@ -189,6 +189,17 @@ Component CSS files are for **layout only** (sizes, grids, spacing).
 
 ---
 
+## 4h. Client–server connection (owner: C)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| K1 | How the browser reaches the API in development | The Angular dev server proxies `/api` to Spring on port 8080 (`client/proxy.conf.json`). The browser only ever talks to `localhost:4200`, so it is one origin and the server needs **no CORS configuration**. If the client is ever deployed separately from the server, CORS must be added then | Agreed |
+| K2 | Who talks HTTP | Only `GameApiService` uses `HttpClient`, with one method per endpoint. It is the client's single door, as `GameFacade` is the server's | Agreed |
+| K3 | Where HTTP errors are handled | In one place: `errorInterceptor`. If the error body is an `ErrorDto`, its `message` goes to `ErrorService` (see S6). Otherwise (server down, proxy error) a fixed text says the server is not reachable. The error is then passed on, so the caller never treats a failed call as a success | Agreed |
+| K4 | Building the client before the server was ready | `FakeGameApiService` answers with the fixtures in `testing/fixtures.ts` and is swapped in by dependency injection in `app.config.ts`. Removed on day 5, when the client switched to the real server. Tests still use it | Agreed |
+
+---
+
 ## 5. Roles (week 1)
 
 | Member | Area |

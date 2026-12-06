@@ -5,23 +5,34 @@ CSE 223 Programming II project: a turn-based maze-escape game with a Spring Boot
 ## Requirements
 
 - JDK 25
-- Node.js and npm (for the client, added in week 3)
+- Node.js 22 or 24 (LTS) and npm
 
 ## Build and run
+
+The game needs two terminals: one for the server, one for the client.
+
+**Terminal 1: server** (http://localhost:8080)
 
 Server:
 
 ```bash
 cd server
-./mvnw test          # build and run all tests (coverage report: server/target/site/jacoco/index.html)
-./mvnw spring-boot:run
+./mvnw test                  # Windows: .\mvnw.cmd test   (coverage: server/target/site/jacoco/index.html)
+./mvnw spring-boot:run       # Windows: .\mvnw.cmd spring-boot:run 
 ```
 
-Client: 
+**Terminal 2: client** (http://localhost:4200)
+
 ```bash
 cd client
+npm install
 npx ng serve
+npx ng test --watch=false
 ```
+
+Open **http://localhost:4200**, not 8080. The Angular dev server forwards every `/api` request to Spring on 8080 (`client/proxy.conf.json`), so the server must be running first.
+
+If `npx ng ...` fails with *"Cannot find native binding"* (an npm bug with optional dependencies), delete `client/node_modules` and `client/package-lock.json` and run `npm install` again.
 
 ## Project layout
 
