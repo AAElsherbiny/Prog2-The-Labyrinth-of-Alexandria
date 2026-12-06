@@ -17,7 +17,11 @@ cd server
 ./mvnw spring-boot:run
 ```
 
-Client: TODO (added when the Angular app exists).
+Client: 
+```bash
+cd client
+npx ng serve
+```
 
 ## Project layout
 

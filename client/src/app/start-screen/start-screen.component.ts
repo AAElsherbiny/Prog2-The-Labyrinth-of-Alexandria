@@ -1,9 +1,73 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { GameApiService } from '../game-api.service';
+import { GameStore } from '../game-store';
+import { StartGameRequest } from '../models';
 
+/**
+ * The first screen: the player picks a name, a maze, a level and an optional seed, then starts.
+ *
+ * Maze and level lists come from the server (GET /api/mazes, GET /api/levels), so a new level
+ * added on the server shows up here with no client change.
+ *
+ * Holds no game rules. It only checks that the form is filled in (input checking); the server
+ * still validates the request and answers 400 if something is wrong.
+ */
 @Component({
   imports: [],
   selector: 'app-start-screen',
   styleUrl: './start-screen.component.css',
   templateUrl: './start-screen.component.html',
 })
-export class StartScreenComponent {}
+export class StartScreenComponent {
+  private api = inject(GameApiService);
+  private store = inject(GameStore);
+  private router = inject(Router);
+
+  /** The mazes offered in the dropdown; empty until the server answers. */
+  readonly mazes = toSignal(this.api.mazes(), { initialValue: [] });
+  /** The level ids offered in the dropdown; empty until the server answers. */
+  readonly levels = toSignal(this.api.levels(), { initialValue: [] });
+
+  /** What the player has typed or chosen so far. */
+  readonly playerName = signal('');
+  readonly mazeId = signal('');
+  readonly level = signal('');
+  /** The seed as typed (text); blank means "let the server pick one". */
+  readonly seedText = signal('');
+
+  /** True when the seed box is empty or holds a whole number. */
+  readonly seedValid = computed(() => {
+    const text = this.seedText().trim();
+    return text === '' || Number.isInteger(Number(text));
+  });
+
+  /** True once name, maze and level are filled and the seed (if any) is a number. */
+  readonly canStart = computed(
+    () =>
+      this.playerName().trim() !== '' &&
+      this.mazeId() !== '' &&
+      this.level() !== '' &&
+      this.seedValid(),
+  );
+
+  /**
+   * Builds the request from the form and asks the store to start the game.
+   * When the server answers, the store calls back with the new game id and we open /game/:id.
+   * Does nothing while the form is incomplete (the button is disabled too).
+   */
+  start(): void {
+    if (!this.canStart()) return;
+
+    const request: StartGameRequest = {
+      playerName: this.playerName().trim(),
+      mazeId: this.mazeId(),
+      level: this.level(),
+    };
+    const seed = this.seedText().trim();
+    if (seed !== '') request.seed = Number(seed);
+
+    this.store.start(request, (id) => this.router.navigate(['/game', id]));
+  }
+}

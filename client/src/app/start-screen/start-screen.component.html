@@ -1,3 +1,49 @@
-<p>start-screen works!</p>
 <h1>The Labyrinth of Alexandria</h1>
-<p>Start screen (coming soon)</p>
+
+<form (submit)="$event.preventDefault(); start()">
+  <label>
+    Player name
+    <input
+      name="playerName"
+      type="text"
+      [value]="playerName()"
+      (input)="playerName.set($any($event.target).value)"
+    />
+  </label>
+
+  <label>
+    Maze
+    <select name="maze" [value]="mazeId()" (change)="mazeId.set($any($event.target).value)">
+      <option value="">-- choose a maze --</option>
+      @for (m of mazes(); track m.id) {
+        <option [value]="m.id">{{ m.name }} ({{ m.width }}x{{ m.height }})</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Level
+    <select name="level" [value]="level()" (change)="level.set($any($event.target).value)">
+      <option value="">-- choose a level --</option>
+      @for (l of levels(); track l) {
+        <option [value]="l">{{ l }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Seed (optional)
+    <input
+      name="seed"
+      type="text"
+      inputmode="numeric"
+      [value]="seedText()"
+      (input)="seedText.set($any($event.target).value)"
+    />
+  </label>
+  @if (!seedValid()) {
+    <p class="field-error">The seed must be a whole number.</p>
+  }
+
+  <button type="submit" [disabled]="!canStart()">Start</button>
+</form>
