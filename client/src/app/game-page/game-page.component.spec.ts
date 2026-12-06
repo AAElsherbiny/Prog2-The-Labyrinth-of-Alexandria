@@ -3,9 +3,10 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
-import { GameStateDto, HudDto } from '../models';
+import { EventDto, GameStateDto, HudDto } from '../models';
 import { HUD, STATE } from '../testing/fixtures';
 import { GamePageComponent } from './game-page.component';
+import { Subject } from 'rxjs';
 
 describe('GamePageComponent', () => {
   let fixture: ComponentFixture<GamePageComponent>;
@@ -15,7 +16,7 @@ describe('GamePageComponent', () => {
   // A stand-in for the store: real signals, spy methods. The real store is A's work.
   const state = signal<GameStateDto | null>(null);
   const hud = signal<HudDto | null>(null);
-  const store = { state, hud, move: vi.fn(), load: vi.fn(), restart: vi.fn() };
+  const store = { state, hud, events$: new Subject<EventDto>(), move: vi.fn(), load: vi.fn(), restart: vi.fn() };
   const router = { navigate: vi.fn() };
 
   const WON: GameStateDto = {
