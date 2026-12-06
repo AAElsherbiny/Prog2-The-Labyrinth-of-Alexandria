@@ -1,3 +1,60 @@
-<p>start-screen works!</p>
 <h1>The Labyrinth of Alexandria</h1>
-<p>Start screen (coming soon)</p>
+<p class="tagline">Find the way out before the lamp of the Pharos burns low.</p>
+
+@if (loadStatus() === 'loading') {
+  <p class="status-message">Loading mazes and levels…</p>
+}
+@if (loadStatus() === 'error') {
+  <p class="status-message error-message">
+    Could not load the mazes and levels. Check that the server is running.
+    <button type="button" (click)="loadLists()">Try again</button>
+  </p>
+}
+
+<form class="panel" (submit)="$event.preventDefault(); start()">
+  <label>
+    Player name
+    <input
+      name="playerName"
+      type="text"
+      [value]="playerName()"
+      (input)="playerName.set($any($event.target).value)"
+    />
+  </label>
+
+  <label>
+    Maze
+    <select name="maze" [value]="mazeId()" (change)="mazeId.set($any($event.target).value)">
+      <option value="">-- choose a maze --</option>
+      @for (m of mazes(); track m.id) {
+        <option [value]="m.id">{{ m.name }} ({{ m.width }}x{{ m.height }})</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Level
+    <select name="level" [value]="level()" (change)="level.set($any($event.target).value)">
+      <option value="">-- choose a level --</option>
+      @for (l of levels(); track l) {
+        <option [value]="l">{{ l }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Seed (optional)
+    <input
+      name="seed"
+      type="text"
+      inputmode="numeric"
+      [value]="seedText()"
+      (input)="seedText.set($any($event.target).value)"
+    />
+  </label>
+  @if (!seedValid()) {
+    <p class="field-error">The seed must be a whole number.</p>
+  }
+
+  <button type="submit" [disabled]="!canStart()">Start</button>
+</form>

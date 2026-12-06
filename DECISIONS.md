@@ -142,6 +142,23 @@ Paste this section into `DECISIONS.md` in the same pull request as the code.
 
 ---
 
+## 4e. Client theme (owner: D)
+
+The whole client looks like one place: **ancient Alexandria at night**. The palette lives in one file, `client/src/styles.css`, as CSS variables. No component writes a raw colour.
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| U1 | Theme | Night over the harbour of Alexandria: deep lapis-blue background, limestone panels, gold titles, papyrus text, Pharos-fire orange for the compass | Open (D proposes; team to confirm) |
+| U2 | Where colours live | Only in `:root` of `styles.css`. Components use `var(--name)`. A missing colour is added there, in the same pull request | Open |
+| U3 | Board and HUD colours | Already defined for B and A: `--cell-floor`, `--cell-wall`, `--cell-well`, `--cell-loophole`, `--cell-entrance`, `--cell-exit`, `--cell-fog`, `--hero`, `--enemy`, `--gem`, `--heart`, `--heart-empty`, `--pharos` | Open |
+| U4 | Shared classes | `.panel` (stone container), `.status-message`, `.error-banner`, `.error-message`, `.field-error`. Plain `input`, `select` and `button` are already styled | Open |
+| U5 | Fonts | System serif stack (Palatino / Georgia), no web fonts, so the game works offline and loads instantly | Open |
+| U6 | Accessibility | Light text on dark surfaces; a gold focus ring on every control (the game is played with the keyboard); animation is switched off for users who ask for reduced motion | Open |
+
+Component CSS files are for **layout only** (sizes, grids, spacing).
+
+---
+
 ## 5. Roles (week 1)
 
 | Member | Area |

@@ -1,0 +1,25 @@
+/* Start screen: layout only. Colours, fonts and form controls come from styles.css. */
+
+:host {
+  display: block;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem;
+}
+
+.tagline {
+  margin: 0 0 1.5rem;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+}
+
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* The Start button fills the panel so it is the obvious next step */
+button[type='submit'] {
+  margin-top: 0.5rem;
+}
