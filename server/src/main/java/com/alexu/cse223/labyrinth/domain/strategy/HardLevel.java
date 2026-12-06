@@ -2,12 +2,14 @@ package com.alexu.cse223.labyrinth.domain.strategy;
 
 import com.alexu.cse223.labyrinth.domain.pathfinding.PathFinder;
 import java.util.Objects;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
  * Hard level: four enemies that follow a shortest path to the hero every turn.
  */
 @Component
+@Order(3)
 public class HardLevel implements LevelDefinition {
 
     private final PathFinder pathFinder;
