@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * The HTTP face of the game: seven endpoints under {@code /api}, each translating one request
+ * The HTTP face of the game: eight endpoints under {@code /api}, each translating one request
  * into one {@link GameFacade} call.
  *
  * <p>The controller contains no game logic and no error handling. Every failure is an exception
@@ -47,6 +47,18 @@ public class GameController {
      */
     public GameController(GameFacade facade) {
         this.facade = Objects.requireNonNull(facade, "facade");
+    }
+
+    /**
+     * {@code GET /api/levels}: lists the level ids a game can be started with. A new
+     * {@code LevelDefinition} bean appears here with no change to this class.
+     *
+     * @return the level ids in registration order, for example {@code ["EASY","MEDIUM","HARD"]},
+     *         status 200
+     */
+    @GetMapping("/levels")
+    public List<String> levels() {
+        return facade.levels();
     }
 
     /**

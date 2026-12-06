@@ -81,4 +81,11 @@ public interface GameFacade {
      * @return one summary per maze
      */
     List<MazeSummaryDto> mazes();
+
+    /**
+     * Lists the ids of the available levels.
+     *
+     * @return the level ids in registration order, for example {@code ["EASY","MEDIUM","HARD"]}
+     */
+    List<String> levels();
 }
