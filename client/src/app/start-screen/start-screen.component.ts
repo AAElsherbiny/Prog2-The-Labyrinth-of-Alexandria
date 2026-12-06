@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { GameApiService } from '../game-api.service';
 import { GameStore } from '../game-store';
-import { StartGameRequest } from '../models';
+import { MazeSummaryDto, StartGameRequest } from '../models';
 
 /**
  * The first screen: the player picks a name, a maze, a level and an optional seed, then starts.
@@ -26,9 +26,14 @@ export class StartScreenComponent {
   private router = inject(Router);
 
   /** The mazes offered in the dropdown; empty until the server answers. */
-  readonly mazes = toSignal(this.api.mazes(), { initialValue: [] });
+  readonly mazes = signal<MazeSummaryDto[]>([]);
   /** The level ids offered in the dropdown; empty until the server answers. */
-  readonly levels = toSignal(this.api.levels(), { initialValue: [] });
+  readonly levels = signal<string[]>([]);
+  /**
+   * Where the two lists are: 'loading' while waiting, 'ready' when both arrived, 'error' if
+   * either request failed. The template shows a message for 'loading' and 'error'.
+   */
+  readonly loadStatus = signal<'loading' | 'ready' | 'error'>('loading');
 
   /** What the player has typed or chosen so far. */
   readonly playerName = signal('');
@@ -51,6 +56,26 @@ export class StartScreenComponent {
       this.level() !== '' &&
       this.seedValid(),
   );
+
+  constructor() {
+    this.loadLists();
+  }
+
+  /**
+   * Asks the server for the mazes and the levels together. Both must arrive for the form to be
+   * usable. Called once on creation and again by the "Try again" button.
+   */
+  loadLists(): void {
+    this.loadStatus.set('loading');
+    forkJoin({ mazes: this.api.mazes(), levels: this.api.levels() }).subscribe({
+      next: ({ mazes, levels }) => {
+        this.mazes.set(mazes);
+        this.levels.set(levels);
+        this.loadStatus.set('ready');
+      },
+      error: () => this.loadStatus.set('error'),
+    });
+  }
 
   /**
    * Builds the request from the form and asks the store to start the game.

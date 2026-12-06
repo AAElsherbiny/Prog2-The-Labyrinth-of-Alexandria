@@ -1,8 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { Subject, throwError } from 'rxjs';
 import { GameApiService } from '../game-api.service';
 import { GameStore } from '../game-store';
+import { MazeSummaryDto } from '../models';
 import { FakeGameApiService } from '../testing/fake-game-api.service';
+import { MAZES } from '../testing/fixtures';
 import { StartScreenComponent } from './start-screen.component';
 
 describe('StartScreenComponent', () => {
@@ -135,5 +138,80 @@ describe('StartScreenComponent', () => {
   it('does not call the store when the form is incomplete', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(store.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('StartScreenComponent loading and error messages', () => {
+  const message = (page: HTMLElement) => page.querySelector('.status-message')?.textContent ?? '';
+
+  /** Creates the screen with an API whose two answers the test controls. */
+  async function create(api: { mazes: () => unknown; levels: () => unknown }) {
+    await TestBed.configureTestingModule({
+      imports: [StartScreenComponent],
+      providers: [
+        { provide: GameApiService, useValue: api },
+        { provide: GameStore, useValue: { start: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(StartScreenComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows a loading message until both lists arrive, then hides it', async () => {
+    const mazes$ = new Subject<MazeSummaryDto[]>();
+    const levels$ = new Subject<string[]>();
+    const fixture = await create({ mazes: () => mazes$, levels: () => levels$ });
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(message(page)).toContain('Loading');
+
+    mazes$.next(MAZES);
+    mazes$.complete();
+    fixture.detectChanges();
+    expect(message(page)).toContain('Loading'); // still waiting for the levels
+
+    levels$.next(['EASY']);
+    levels$.complete();
+    fixture.detectChanges();
+    expect(page.querySelector('.status-message')).toBeNull();
+  });
+
+  it('shows an error message when a list cannot be loaded', async () => {
+    const fixture = await create({
+      mazes: () => throwError(() => new Error('down')),
+      levels: () => new Subject<string[]>(),
+    });
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(message(page)).toContain('Could not load');
+    expect(page.querySelector('.error-message')).not.toBeNull();
+  });
+
+  it('keeps Start disabled while the lists are not loaded', async () => {
+    const fixture = await create({
+      mazes: () => throwError(() => new Error('down')),
+      levels: () => new Subject<string[]>(),
+    });
+    const button = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+
+  it('"Try again" loads the lists again and clears the error', async () => {
+    let fail = true;
+    const fixture = await create({
+      mazes: () => (fail ? throwError(() => new Error('down')) : new Subject<MazeSummaryDto[]>().pipe()),
+      levels: () => new Subject<string[]>(),
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    expect(message(page)).toContain('Could not load');
+
+    fail = false; // the server is back, but the answer has not arrived yet
+    page.querySelector<HTMLButtonElement>('.error-message button')!.click();
+    fixture.detectChanges();
+
+    expect(message(page)).toContain('Loading');
+    expect(page.querySelector('.error-message')).toBeNull();
   });
 });

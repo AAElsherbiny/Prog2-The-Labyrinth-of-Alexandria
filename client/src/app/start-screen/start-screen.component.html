@@ -1,5 +1,15 @@
 <h1>The Labyrinth of Alexandria</h1>
 
+@if (loadStatus() === 'loading') {
+  <p class="status-message">Loading mazes and levels…</p>
+}
+@if (loadStatus() === 'error') {
+  <p class="status-message error-message">
+    Could not load the mazes and levels. Check that the server is running.
+    <button type="button" (click)="loadLists()">Try again</button>
+  </p>
+}
+
 <form (submit)="$event.preventDefault(); start()">
   <label>
     Player name
