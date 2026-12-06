@@ -122,7 +122,8 @@ public class TurnEngine {
             occupiedByEnemies.add(enemy.position());
         }
 
-        for (Enemy enemy : enemies) {
+        // Enemies just sent back to their start cells stay there for the rest of this turn.
+        for (Enemy enemy : returnedToEntranceThisTurn ? List.<Enemy>of() : enemies) {
             Position currentEnemyPos = enemy.position();
             Predicate<Position> canEnter = pos ->
                     maze.isEnemyWalkable(pos) && !occupiedByEnemies.contains(pos);
@@ -183,6 +184,8 @@ public class TurnEngine {
         Hero hero = session.getHero();
         hero.loseLife();
         hero.moveTo(session.getMaze().entrance());
+        // The enemies go back to where they started the game.
+        session.getEnemies().forEach(Enemy::resetToStart);
         events.add(new LifeLost(session.getTurnCount(), hero.lives()));
         return true;
     }

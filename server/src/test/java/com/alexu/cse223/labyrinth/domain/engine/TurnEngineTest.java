@@ -73,6 +73,10 @@ class TurnEngineTest {
             current[0] = inv.getArgument(0);
             return null;
         }).when(enemy).moveTo(any(Position.class));
+        doAnswer(inv -> {
+            current[0] = startPos;
+            return null;
+        }).when(enemy).resetToStart();
         when(enemy.strategy()).thenReturn(strategy);
         return enemy;
     }
@@ -239,6 +243,21 @@ class TurnEngineTest {
         verify(eventPublisher, times(2)).publish(captor.capture());
         assertInstanceOf(HeroMoved.class, captor.getAllValues().get(0));
         assertInstanceOf(LifeLost.class, captor.getAllValues().get(1));
+    }
+
+    @Test
+    void losingALifeSendsEnemiesBackToTheirStartCells() {
+        Maze maze = buildMaze();
+        // First enemy stays at (1,0); the second wanders from (3,3) to (3,2) each turn.
+        Enemy blocker = mockEnemy(new Position(1, 0), ctx -> ctx.enemy());
+        Enemy wanderer = mockEnemy(new Position(3, 3), ctx -> new Position(3, 2));
+        GameSession session = newSession(maze, List.of(blocker, wanderer));
+        wanderer.moveTo(new Position(3, 2)); // it has already left its start cell
+
+        engine.playTurn(session, Direction.RIGHT); // hero walks into the blocker and loses a life
+
+        assertEquals(new Position(1, 0), blocker.position());
+        assertEquals(new Position(3, 3), wanderer.position());
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.alexu.cse223.labyrinth.domain.strategy;
 
 import com.alexu.cse223.labyrinth.config.GameSettings;
 import java.util.Objects;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Component;
  * configured in {@link GameSettings} and wander randomly otherwise.
  */
 @Component
+@Order(2)
 public class MediumLevel implements LevelDefinition {
 
     private final GameSettings settings;

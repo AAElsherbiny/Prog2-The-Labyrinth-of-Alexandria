@@ -17,6 +17,7 @@ import java.util.Objects;
  */
 public class Enemy {
 
+    private final Position start;
     private Position position;
     private final EnemyMovementStrategy strategy;
 
@@ -28,7 +29,8 @@ public class Enemy {
      * @throws NullPointerException if any argument is null
      */
     public Enemy(Position start, EnemyMovementStrategy strategy) {
-        this.position = Objects.requireNonNull(start, "start");
+        this.start = Objects.requireNonNull(start, "start");
+        this.position = start;
         this.strategy = Objects.requireNonNull(strategy, "strategy");
     }
 
@@ -46,6 +48,11 @@ public class Enemy {
      */
     public void moveTo(Position target) {
         this.position = Objects.requireNonNull(target, "target");
+    }
+
+    /** Puts the enemy back on the cell it started the game on. */
+    public void resetToStart() {
+        this.position = start;
     }
 
     /** @return the strategy that moves this enemy, never null */
