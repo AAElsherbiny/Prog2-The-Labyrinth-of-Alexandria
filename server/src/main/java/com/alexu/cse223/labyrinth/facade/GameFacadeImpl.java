@@ -194,4 +194,10 @@ public class GameFacadeImpl implements GameFacade {
 
         return new LiveGame(mazeId, playerName, session, engine, bus, hud, log);
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<String> levels() {
+        return levels.ids();
+    }
 }

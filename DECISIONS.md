@@ -142,6 +142,38 @@ Paste this section into `DECISIONS.md` in the same pull request as the code.
 
 ---
 
+## 4e. Client theme (owner: D)
+
+The whole client looks like one place: **ancient Alexandria at night**. The palette lives in one file, `client/src/styles.css`, as CSS variables. No component writes a raw colour.
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| U1 | Theme | Night over the harbour of Alexandria: deep lapis-blue background, limestone panels, gold titles, papyrus text, Pharos-fire orange for the compass | Open (D proposes; team to confirm) |
+| U2 | Where colours live | Only in `:root` of `styles.css`. Components use `var(--name)`. A missing colour is added there, in the same pull request | Open |
+| U3 | Board and HUD colours | Already defined for B and A: `--cell-floor`, `--cell-wall`, `--cell-well`, `--cell-loophole`, `--cell-entrance`, `--cell-exit`, `--cell-fog`, `--hero`, `--enemy`, `--gem`, `--heart`, `--heart-empty`, `--pharos` | Open |
+| U4 | Shared classes | `.panel` (stone container), `.status-message`, `.error-banner`, `.error-message`, `.field-error`. Plain `input`, `select` and `button` are already styled | Open |
+| U5 | Fonts | System serif stack (Palatino / Georgia), no web fonts, so the game works offline and loads instantly | Open |
+| U6 | Accessibility | Light text on dark surfaces; a gold focus ring on every control (the game is played with the keyboard); animation is switched off for users who ask for reduced motion | Open |
+
+Component CSS files are for **layout only** (sizes, grids, spacing).
+
+---
+
+## 4f. Client screens (owner: D)
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| S1 | Where the start screen's lists come from | The server: `GET /api/mazes` and `GET /api/levels` (the latter through `GameFacade.levels()` and `LevelRegistry.ids()`). Nothing is hard-coded, so a new `LevelDefinition` appears in the dropdown with no client change | Agreed |
+| S2 | Start button | Disabled until name (not only spaces), maze and level are filled and the seed, if typed, is a whole number. This is input checking, not a game rule; the server still validates and answers 400 | Agreed |
+| S3 | Lists cannot be loaded | Both lists load together. The screen shows a "loading" message, then either the form or an error message with a "Try again" button. Start stays disabled meanwhile | Agreed |
+| S4 | Keys | Arrow keys and W/A/S/D, upper or lower case. Keys pressed with Ctrl, Cmd or Alt are ignored so browser shortcuts keep working, and a held key does not repeat, so one press is one turn | Agreed |
+| S5 | Moves after the game ends | The page does not block them. It sends the move and the server answers 409, which shows in the banner. The client never decides that the game is over | Agreed |
+| S6 | Error banner | `ErrorService` holds one message. The interceptor sets it from the server's `ErrorDto`; the page clears it when the player makes the next move, so an old message does not stay on screen | Agreed |
+| S7 | Reloading `/game/:id` | If the store is empty, the page loads that game from the server | Agreed |
+| S8 | End screen | Shows "You escaped!" or "Game over" from the status the server sent, with the score and Restart and New game buttons | Agreed |
+
+---
+
 ## 5. Roles (week 1)
 
 | Member | Area |

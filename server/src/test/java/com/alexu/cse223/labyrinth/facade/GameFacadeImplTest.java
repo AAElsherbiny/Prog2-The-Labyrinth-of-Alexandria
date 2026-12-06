@@ -71,6 +71,7 @@ class GameFacadeImplTest {
 
         LevelRegistry levels = mock(LevelRegistry.class);
         when(levels.get("EASY")).thenReturn(new EasyLevel());
+        when(levels.ids()).thenReturn(List.of("EASY", "MEDIUM", "HARD"));
         when(levels.get("NOPE")).thenThrow(new UnknownLevelException("NOPE"));
 
         repository = mock(GameRepository.class);
@@ -208,5 +209,10 @@ class GameFacadeImplTest {
     @Test
     void mazesAreCopiedFromTheCatalogue() {
         assertEquals(List.of(new MazeSummaryDto("tiny", "Tiny", 9, 5)), facade.mazes());
+    }
+
+    @Test
+    void levelsAreTheRegistryIds() {
+        assertEquals(List.of("EASY", "MEDIUM", "HARD"), facade.levels());
     }
 }

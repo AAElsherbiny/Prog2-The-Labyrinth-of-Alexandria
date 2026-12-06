@@ -17,7 +17,11 @@ cd server
 ./mvnw spring-boot:run
 ```
 
-Client: TODO (added when the Angular app exists).
+Client: 
+```bash
+cd client
+npx ng serve
+```
 
 ## Project layout
 
@@ -49,6 +53,12 @@ Full list with status: see `DECISIONS.md`. The main decisions:
 - **Pending decisions:** where the enemy-walkable region check lives (M5).
 
 
+## Client screens
+
+- **Start screen (`/`):** the player enters a name, picks a maze and a level, and optionally types a seed. The maze and level lists come from the server (`GET /api/mazes`, `GET /api/levels`), so a new level class on the server appears in the dropdown with no client change. The Start button stays disabled until name, maze and level are filled; the server still validates (400). A message shows while the lists load, and another with a "Try again" button if the server cannot be reached.
+- **Game page (`/game/:id`):** the board and HUD, controlled with the arrow keys or W/A/S/D, or the on-screen arrows. The page never decides anything about the game: it sends a direction and draws what the server answers. When the server reports `WON` or `LOST`, an end screen shows the score with Restart (same maze, level and seed) and New game buttons. Errors from the server (a wall, a move after the end) appear in a banner.
+- **Theme:** ancient Alexandria at night. Every colour is a variable in `client/src/styles.css` (see `DECISIONS.md`, section 4e).
+
 ## API documentation
 
 Base URL `http://localhost:8080/api`. `docs/api.sh` plays a short game with curl. The HTTP controller and error handler are D's part; each endpoint calls one `GameFacade` method.
@@ -56,6 +66,7 @@ Base URL `http://localhost:8080/api`. `docs/api.sh` plays a short game with curl
 | Method and path | Body | Response | Success | Errors |
 |---|---|---|---|---|
 | `GET /mazes` | none | list of `{id,name,width,height}` | 200 | |
+| `GET /levels` | none | list of level ids, e.g. `["EASY","MEDIUM","HARD"]` | 200 | |
 | `POST /games` | `{"playerName","mazeId","level","seed"?}` | game state | 201 | 400 missing field, unknown maze or level |
 | `GET /games/{id}` | none | game state | 200 | 404 |
 | `POST /games/{id}/moves` | `{"direction":"UP\|DOWN\|LEFT\|RIGHT"}` | `{state, events}` | 200 | 400 wall or bad direction, 404, 409 game finished |
