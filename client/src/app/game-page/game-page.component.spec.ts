@@ -38,6 +38,7 @@ describe('GamePageComponent', () => {
   const renderer: BoardRenderer = {
     mount: async () => undefined,
     update: () => undefined,
+    setHeading: () => undefined,
     resize: () => undefined,
     destroy: () => undefined,
   };

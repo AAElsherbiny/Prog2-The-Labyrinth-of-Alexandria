@@ -1,9 +1,10 @@
+import { Direction } from '../models';
 import { ThemeDefinition, ViewMode } from '../theme/theme';
 import { Scene } from './scene';
 
 /**
  * Draws a maze scene into a host element. Pattern: Strategy. The 2D canvas
- * renderer and the 3D Three.js renderer are interchangeable behind this
+ * renderer and the 3D third-person renderer are interchangeable behind this
  * interface, so the maze view component never knows which one it holds.
  */
 export interface BoardRenderer {
@@ -22,6 +23,14 @@ export interface BoardRenderer {
    * @param scene the scene built from the latest GameStateDto
    */
   update(scene: Scene): void;
+
+  /**
+   * Tells the renderer where the player is looking (TH17). The 3D view turns
+   * its camera and the hero; the 2D view, which always shows north up, ignores it.
+   *
+   * @param heading the direction the camera looks
+   */
+  setHeading(heading: Direction): void;
 
   /** Re-measures the host after its size changed. */
   resize(): void;
@@ -51,8 +60,8 @@ export async function createBoardRenderer(
   options: RendererOptions,
 ): Promise<BoardRenderer> {
   if (mode === '3d') {
-    const { IsoRenderer } = await import('./iso3d/iso-renderer');
-    return new IsoRenderer(theme, options);
+    const { ThirdPersonRenderer } = await import('./view3d/third-person-renderer');
+    return new ThirdPersonRenderer(theme, options);
   }
   const { CanvasRenderer } = await import('./canvas2d/canvas-renderer');
   return new CanvasRenderer(theme, options);

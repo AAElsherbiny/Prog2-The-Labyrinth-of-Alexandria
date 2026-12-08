@@ -81,6 +81,10 @@ export class CanvasRenderer implements BoardRenderer {
     }
   }
 
+  setHeading(): void {
+    // The 2D view always shows the map with north up; the heading changes nothing here.
+  }
+
   resize(): void {
     if (!this.host || !this.canvas) {
       return;

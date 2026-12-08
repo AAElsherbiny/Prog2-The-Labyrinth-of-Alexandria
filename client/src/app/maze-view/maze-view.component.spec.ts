@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Direction } from '../models';
 import { BoardRenderer } from '../render/board-renderer';
 import { Scene } from '../render/scene';
 import { stateFrom } from '../render/testing/state-builder';
 import { CATACOMBS } from '../theme/themes/catacombs.theme';
+import { HeadingService } from './heading.service';
 import { BOARD_RENDERER_FACTORY, MazeViewComponent } from './maze-view.component';
 
 /** Records what the component asks of its renderer. */
@@ -11,12 +13,14 @@ class FakeRenderer implements BoardRenderer {
   mounted: HTMLElement | null = null;
   scenes: Scene[] = [];
   destroyed = false;
+  headings: Direction[] = [];
   constructor(readonly mode: string, private readonly failMount = false) {}
   async mount(host: HTMLElement): Promise<void> {
     if (this.failMount) throw new Error('no WebGL');
     this.mounted = host;
   }
   update(scene: Scene): void { this.scenes.push(scene); }
+  setHeading(heading: Direction): void { this.headings.push(heading); }
   resize(): void { /* nothing to measure */ }
   destroy(): void { this.destroyed = true; }
 }
@@ -89,6 +93,14 @@ describe('MazeViewComponent', () => {
     await settle();
     expect(failed).toHaveBeenCalledWith('3d');
     expect(fixture.nativeElement.textContent).toContain('3D view is not available');
+  });
+
+  it('gives the renderer the heading at once and again whenever it changes', async () => {
+    // MAP is open below the entrance, so the game starts facing DOWN (south)
+    expect(made[0].headings.at(-1)).toBe('DOWN');
+    TestBed.inject(HeadingService).fromKey('LEFT'); // facing south, your left is east
+    await settle();
+    expect(made[0].headings.at(-1)).toBe('RIGHT');
   });
 
   it('destroys its renderer when the component goes away', () => {

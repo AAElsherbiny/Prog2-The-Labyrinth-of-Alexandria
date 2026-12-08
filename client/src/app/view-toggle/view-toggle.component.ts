@@ -23,7 +23,7 @@ export class ViewToggleComponent {
   protected readonly settings = inject(ViewSettingsService);
   protected readonly options: { mode: ViewMode; label: string }[] = [
     { mode: '2d', label: '2D top-down' },
-    { mode: '3d', label: '3D isometric' },
+    { mode: '3d', label: '3D' },
   ];
 
   /**

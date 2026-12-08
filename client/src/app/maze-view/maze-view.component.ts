@@ -6,6 +6,7 @@ import { GameStateDto } from '../models';
 import { BoardRenderer, createBoardRenderer } from '../render/board-renderer';
 import { toScene } from '../render/scene';
 import { ThemeDefinition, ViewMode } from '../theme/theme';
+import { HeadingService } from './heading.service';
 
 /**
  * How the maze view gets its renderer. Tests replace it with a fake, so the
@@ -46,6 +47,7 @@ export class MazeViewComponent {
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly createRenderer = inject(BOARD_RENDERER_FACTORY);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly heading = inject(HeadingService);
   private readonly ready = signal(false);
   private renderer: BoardRenderer | null = null;
   /** Counts renderer requests, so a slow 3D load cannot replace a newer choice. */
@@ -70,10 +72,20 @@ export class MazeViewComponent {
       }
     });
 
-    // A new state is only drawn by the current renderer.
+    // A new state is only drawn by the current renderer. A new game (or a
+    // restart) also gets a fresh camera heading.
     effect(() => {
-      const scene = toScene(this.state());
-      untracked(() => this.renderer?.update(scene));
+      const state = this.state();
+      untracked(() => {
+        this.heading.follow(state);
+        this.renderer?.update(toScene(state));
+      });
+    });
+
+    // Where the 3D camera looks (TH17); the 2D renderer ignores it.
+    effect(() => {
+      const heading = this.heading.heading();
+      untracked(() => this.renderer?.setHeading(heading));
     });
 
     this.destroyRef.onDestroy(() => {
@@ -100,6 +112,7 @@ export class MazeViewComponent {
         return;
       }
       this.renderer = renderer;
+      renderer.setHeading(this.heading.heading());
       renderer.update(toScene(this.state()));
     } catch (error) {
       if (mine === this.generation) {
