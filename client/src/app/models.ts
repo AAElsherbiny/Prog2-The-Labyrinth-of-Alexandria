@@ -1,10 +1,11 @@
 // Must match the Java records in api/dto exactly: a misspelled field gives "undefined", not an error.
 export type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 export type Visibility = 'VISIBLE' | 'EXPLORED' | 'HIDDEN';
+export type CellType = 'WALL' | 'FLOOR' | 'ENTRANCE' | 'EXIT' | 'WELL' | 'LOOPHOLE';
 export type Status = 'RUNNING' | 'WON' | 'LOST';
 
 export interface PositionDto { x: number; y: number; }
-export interface CellDto { x: number; y: number; visibility: Visibility; type: string | null; }
+export interface CellDto { x: number; y: number; visibility: Visibility; type: CellType | null; }
 export interface ScoreDto { gemsCollected: number; turns: number; livesRemaining: number; elapsedSeconds: number; }
 
 export interface GameStateDto {

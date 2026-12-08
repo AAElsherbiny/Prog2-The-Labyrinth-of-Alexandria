@@ -1,5 +1,5 @@
 import {
-  CellDto, ErrorDto, GameStateDto, HudDto, MazeSummaryDto, MoveResultDto, Visibility,
+  CellDto, CellType, ErrorDto, GameStateDto, HudDto, MazeSummaryDto, MoveResultDto, Visibility,
 } from '../models';
 
 // 16x12 test maze. # wall, . floor, S entrance, E exit, W well, 1 loophole pair.
@@ -26,7 +26,7 @@ const MASK = [
 
 /** Turns the two text grids into row-major CellDto[] (y outer, x inner), like the server. */
 function cells(): CellDto[] {
-  const types: Record<string, string> = { '#': 'WALL', '.': 'FLOOR', S: 'ENTRANCE', E: 'EXIT', W: 'WELL', '1': 'LOOPHOLE' };
+  const types: Record<string, CellType> = { '#': 'WALL', '.': 'FLOOR', S: 'ENTRANCE', E: 'EXIT', W: 'WELL', '1': 'LOOPHOLE' };
   const vis: Record<string, Visibility> = { V: 'VISIBLE', X: 'EXPLORED', H: 'HIDDEN' };
   const out: CellDto[] = [];
   ROWS.forEach((row, y) => [...row].forEach((ch, x) => {

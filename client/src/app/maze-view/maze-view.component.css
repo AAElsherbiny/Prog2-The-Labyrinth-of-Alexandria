@@ -1,0 +1,5 @@
+/* Layout only (component CSS rule); colours come from the theme. */
+:host { display: block; position: relative; }
+.maze-view { position: relative; width: 100%; height: min(70vh, 720px); min-height: 360px;
+             border-radius: 8px; overflow: hidden; }
+.maze-view ::ng-deep canvas { position: absolute; inset: 0; display: block; }
