@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
+import { HeadingService } from '../maze-view/heading.service';
 import { BOARD_RENDERER_FACTORY } from '../maze-view/maze-view.component';
 import { EventDto, GameStateDto, HudDto } from '../models';
 import { BoardRenderer } from '../render/board-renderer';
@@ -152,15 +153,44 @@ describe('GamePageComponent', () => {
       await fixture.whenStable();
     });
 
-    // The camera is fixed, so the keys keep their meaning in 3D.
-    it.each([
-      ['ArrowUp', 'UP'],
-      ['ArrowDown', 'DOWN'],
-      ['ArrowLeft', 'LEFT'],
-      ['ArrowRight', 'RIGHT'],
-    ])('%s still calls store.move(%s)', (key, direction) => {
+    // The fixture's entrance is open downward, so the camera starts facing DOWN (south).
+    const heading = () => TestBed.inject(HeadingService).heading();
+
+    it.each(['ArrowLeft', 'ArrowRight', 'a', 'd'])('%s only turns the view and sends no move', (key) => {
       press(key);
-      expect(store.move).toHaveBeenCalledExactlyOnceWith(direction);
+      expect(store.move).not.toHaveBeenCalled();
+      expect(heading()).not.toBe('DOWN');
+    });
+
+    it.each(['.left', '.right'])('the %s arrow button only turns the view', (selector) => {
+      button(selector).click();
+      expect(store.move).not.toHaveBeenCalled();
+      expect(heading()).not.toBe('DOWN');
+    });
+
+    it('UP sends the direction the camera faces', () => {
+      press('ArrowLeft'); // facing south, your left is east
+      press('ArrowUp');
+      expect(store.move).toHaveBeenCalledExactlyOnceWith('RIGHT');
+    });
+
+    it('the up arrow button does the same', () => {
+      button('.left').click();
+      button('.up').click();
+      expect(store.move).toHaveBeenCalledExactlyOnceWith('RIGHT');
+    });
+
+    it('DOWN steps back without turning', () => {
+      press('ArrowDown');
+      expect(store.move).toHaveBeenCalledExactlyOnceWith('UP');
+      expect(heading()).toBe('DOWN');
+    });
+
+    it('keys are map directions again after switching back to 2D', () => {
+      press('ArrowLeft');
+      TestBed.inject(ViewSettingsService).setMode('2d');
+      press('ArrowLeft');
+      expect(store.move).toHaveBeenCalledExactlyOnceWith('LEFT');
     });
 
     it('asks for a 3D renderer', () => {

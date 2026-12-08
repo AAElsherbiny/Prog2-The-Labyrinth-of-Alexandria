@@ -5,6 +5,8 @@ import { GameApiService } from '../game-api.service';
 import { FakeGameApiService } from '../testing/fake-game-api.service';
 import { HUD } from '../testing/fixtures';
 import { HudDto } from '../models';
+import { HeadingService } from '../maze-view/heading.service';
+import { ViewSettingsService } from '../theme/view-settings.service';
 
 describe('HudComponent', () => {
   let fixture: ComponentFixture<HudComponent>;
@@ -19,6 +21,7 @@ describe('HudComponent', () => {
   }
 
   beforeEach(async () => {
+    localStorage.clear(); // start every test in 2D
     await TestBed.configureTestingModule({
       imports: [HudComponent],
       providers: [{ provide: GameApiService, useClass: FakeGameApiService }], // no real HTTP
@@ -60,6 +63,23 @@ describe('HudComponent', () => {
   it('rotates the arrow by minus the bearing degrees', async () => {
     await show({ ...HUD, bearing: 'N', bearingDegrees: 90 });
     expect(el('.arrow')!.style.transform).toBe('rotate(-90deg)');
+  });
+
+  it('turns the arrow with the camera in 3D, so up means ahead', async () => {
+    TestBed.inject(ViewSettingsService).setMode('3d');
+    const heading = TestBed.inject(HeadingService); // starts facing DOWN (south)
+    await show({ ...HUD, bearing: 'S', bearingDegrees: 270 });
+    expect(el('.arrow')!.style.transform).toBe('rotate(-90deg)'); // the exit is ahead: arrow up
+
+    heading.fromKey('LEFT'); // now facing east, the exit is on the right
+    await fixture.whenStable();
+    expect(el('.arrow')!.style.transform).toBe('rotate(-360deg)'); // arrow points right
+  });
+
+  it('ignores the camera heading in 2D', async () => {
+    TestBed.inject(HeadingService).fromKey('LEFT');
+    await show({ ...HUD, bearing: 'S', bearingDegrees: 270 });
+    expect(el('.arrow')!.style.transform).toBe('rotate(-270deg)');
   });
 
   // --- Step 3: heart flash (Observer) ---

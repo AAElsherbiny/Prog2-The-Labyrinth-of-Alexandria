@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
 import { HudComponent } from '../hud/hud.component';
+import { HeadingService } from '../maze-view/heading.service';
 import { MazeViewComponent } from '../maze-view/maze-view.component';
 import { Direction } from '../models';
 import { ViewSettingsService } from '../theme/view-settings.service';
@@ -29,6 +30,8 @@ export class GamePageComponent {
   readonly errors = inject(ErrorService);
   /** The player's 2D/3D and theme choice; presentation only. */
   protected readonly view = inject(ViewSettingsService);
+  /** Where the 3D camera looks; reads the arrows relative to it (TH17). */
+  private readonly heading = inject(HeadingService);
   private router = inject(Router);
 
   /** Which key means which direction. Keys are lower-case so "D" with Caps Lock works too. */
@@ -62,10 +65,14 @@ export class GamePageComponent {
 
   /**
    * Sends one move. Used by both the keyboard and the on-screen arrows.
+   * In 3D the arrows are relative to the camera: left and right only turn the view and send
+   * nothing, up and down become the map direction ahead or behind. In 2D they are map directions.
    * The old error message is cleared first, so it does not outlive the action that caused it.
-   * @param direction the direction the player chose
+   * @param pressed the arrow the player pressed
    */
-  move(direction: Direction): void {
+  move(pressed: Direction): void {
+    const direction = this.view.mode() === '3d' ? this.heading.fromKey(pressed) : pressed;
+    if (direction === null) return; // a turn: no request, no game turn used
     this.errors.clear();
     this.store.move(direction);
   }
