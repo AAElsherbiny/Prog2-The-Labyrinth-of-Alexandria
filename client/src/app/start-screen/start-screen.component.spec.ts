@@ -139,6 +139,19 @@ describe('StartScreenComponent', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(store.start).not.toHaveBeenCalled();
   });
+
+  it('offers the 2D/3D choice without submitting the form', () => {
+    fillForm();
+    const buttons = page.querySelectorAll<HTMLButtonElement>('app-view-toggle button');
+    expect(buttons.length).toBe(2);
+
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(store.start).not.toHaveBeenCalled();
+    buttons[0].click(); // leave the remembered choice as it was
+  });
 });
 
 describe('StartScreenComponent loading and error messages', () => {

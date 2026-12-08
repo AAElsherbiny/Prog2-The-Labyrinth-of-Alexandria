@@ -3,19 +3,21 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
 import { HudComponent } from '../hud/hud.component';
-import { MazeBoardComponent } from '../maze-board/maze-board.component';
+import { MazeViewComponent } from '../maze-view/maze-view.component';
 import { Direction } from '../models';
+import { ViewSettingsService } from '../theme/view-settings.service';
+import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
 
 /**
  * The game screen. This is the "container" component: it is the only place that knows the store,
- * and it passes plain data down to the board and the HUD, which only draw what they are given.
+ * and it passes plain data down to the maze view and the HUD, which only draw what they are given.
  *
  * It turns key presses and button clicks into store.move(direction) and shows the end screen
  * from the status the server sent. It holds no game rules: it never decides that a move is legal,
  * that a life was lost or that the game was won.
  */
 @Component({
-  imports: [MazeBoardComponent, HudComponent],
+  imports: [MazeViewComponent, ViewToggleComponent, HudComponent],
   selector: 'app-game-page',
   styleUrl: './game-page.component.css',
   templateUrl: './game-page.component.html',
@@ -25,6 +27,8 @@ import { Direction } from '../models';
 export class GamePageComponent {
   readonly store = inject(GameStore);
   readonly errors = inject(ErrorService);
+  /** The player's 2D/3D and theme choice; presentation only. */
+  protected readonly view = inject(ViewSettingsService);
   private router = inject(Router);
 
   /** Which key means which direction. Keys are lower-case so "D" with Caps Lock works too. */

@@ -19,6 +19,10 @@ form {
   gap: var(--gap);
 }
 
+form app-view-toggle {
+  justify-self: center;
+}
+
 /* The Start button fills the panel so it is the obvious next step */
 button[type='submit'] {
   margin-top: 0.5rem;

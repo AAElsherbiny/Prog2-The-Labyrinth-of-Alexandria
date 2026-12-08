@@ -16,6 +16,19 @@
   justify-content: center;
 }
 
+/* The view toggle above the maze. The maze has no width of its own, so the column takes the free space */
+.stage {
+  display: flex;
+  flex: 1 1 28rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.stage app-view-toggle {
+  align-self: center;
+}
+
 /* Arrow pad in a cross: up on top, left / down / right underneath */
 .pad {
   display: grid;

@@ -3,10 +3,14 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
+import { BOARD_RENDERER_FACTORY } from '../maze-view/maze-view.component';
 import { EventDto, GameStateDto, HudDto } from '../models';
+import { BoardRenderer } from '../render/board-renderer';
+import { ViewSettingsService } from '../theme/view-settings.service';
 import { HUD, STATE } from '../testing/fixtures';
 import { GamePageComponent } from './game-page.component';
 import { Subject } from 'rxjs';
+import { vi } from 'vitest';
 
 describe('GamePageComponent', () => {
   let fixture: ComponentFixture<GamePageComponent>;
@@ -30,6 +34,15 @@ describe('GamePageComponent', () => {
     score: { gemsCollected: 0, turns: 12, livesRemaining: 0, elapsedSeconds: 20 },
   };
 
+  // jsdom has no canvas or WebGL, so the maze view gets a renderer that draws nothing.
+  const renderer: BoardRenderer = {
+    mount: async () => undefined,
+    update: () => undefined,
+    resize: () => undefined,
+    destroy: () => undefined,
+  };
+  const createRenderer = vi.fn(async () => renderer);
+
   /** Creates the page. `routeId` is the :id in the URL (null = no id). */
   async function create(routeId: string | null = 'abc') {
     await TestBed.configureTestingModule({
@@ -37,6 +50,7 @@ describe('GamePageComponent', () => {
       providers: [
         { provide: GameStore, useValue: store },
         { provide: Router, useValue: router },
+        { provide: BOARD_RENDERER_FACTORY, useValue: createRenderer },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap(routeId ? { id: routeId } : {}) } },
@@ -60,6 +74,9 @@ describe('GamePageComponent', () => {
   const button = (selector: string) => page.querySelector<HTMLButtonElement>(selector)!;
 
   beforeEach(() => {
+    globalThis.ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} } as never;
+    localStorage.clear(); // the view choice is remembered between tests otherwise
+    createRenderer.mockClear();
     state.set(STATE);
     hud.set(HUD);
     store.move.mockReset();
@@ -126,18 +143,59 @@ describe('GamePageComponent', () => {
     });
   });
 
-  describe('what is on the page', () => {
-    it('draws the board and the HUD when a game is loaded', async () => {
+  describe('3D view', () => {
+    beforeEach(async () => {
       await create();
-      expect(page.querySelector('app-maze-board')).not.toBeNull();
+      TestBed.inject(ViewSettingsService).setMode('3d');
+      fixture.detectChanges();
+      await fixture.whenStable();
+    });
+
+    // The camera is fixed, so the keys keep their meaning in 3D.
+    it.each([
+      ['ArrowUp', 'UP'],
+      ['ArrowDown', 'DOWN'],
+      ['ArrowLeft', 'LEFT'],
+      ['ArrowRight', 'RIGHT'],
+    ])('%s still calls store.move(%s)', (key, direction) => {
+      press(key);
+      expect(store.move).toHaveBeenCalledExactlyOnceWith(direction);
+    });
+
+    it('asks for a 3D renderer', () => {
+      expect(createRenderer).toHaveBeenLastCalledWith('3d', expect.anything(), expect.anything());
+    });
+
+    it('goes back to 2D when the maze view reports that 3D cannot start', async () => {
+      const failing = { ...renderer, mount: async () => Promise.reject(new Error('no WebGL')) };
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const settings = TestBed.inject(ViewSettingsService);
+      settings.setMode('2d');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      createRenderer.mockImplementationOnce(async () => failing);
+
+      settings.setMode('3d');
+      fixture.detectChanges();
+
+      await vi.waitFor(() => expect(settings.mode()).toBe('2d'));
+      log.mockRestore();
+    });
+  });
+
+  describe('what is on the page', () => {
+    it('draws the maze view, the view toggle and the HUD when a game is loaded', async () => {
+      await create();
+      expect(page.querySelector('app-maze-view')).not.toBeNull();
+      expect(page.querySelector('app-view-toggle')).not.toBeNull();
       expect(page.querySelector('app-hud')).not.toBeNull();
     });
 
-    it('shows a loading message and no board before the state arrives', async () => {
+    it('shows a loading message and no maze before the state arrives', async () => {
       state.set(null);
       hud.set(null);
       await create();
-      expect(page.querySelector('app-maze-board')).toBeNull();
+      expect(page.querySelector('app-maze-view')).toBeNull();
       expect(page.textContent).toContain('Loading');
     });
 

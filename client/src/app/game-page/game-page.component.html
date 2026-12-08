@@ -4,7 +4,11 @@
 
 @if (store.state(); as state) {
   <div class="layout">
-    <app-maze-board [state]="state" />
+    <div class="stage">
+      <app-view-toggle />
+      <app-maze-view [state]="state" [theme]="view.theme()" [mode]="view.mode()"
+                     (renderFailed)="view.setMode('2d')" />
+    </div>
     @if (store.hud(); as hud) {
       <app-hud [hud]="hud" />
     }

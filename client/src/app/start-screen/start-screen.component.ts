@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 import { GameApiService } from '../game-api.service';
 import { GameStore } from '../game-store';
 import { MazeSummaryDto, StartGameRequest } from '../models';
+import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
 
 /**
  * The first screen: the player picks a name, a maze, a level and an optional seed, then starts.
@@ -15,7 +16,7 @@ import { MazeSummaryDto, StartGameRequest } from '../models';
  * still validates the request and answers 400 if something is wrong.
  */
 @Component({
-  imports: [],
+  imports: [ViewToggleComponent],
   selector: 'app-start-screen',
   styleUrl: './start-screen.component.css',
   templateUrl: './start-screen.component.html',
