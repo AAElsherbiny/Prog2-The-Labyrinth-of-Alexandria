@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 class GameStateAssemblerTest {
 
-    /** 12 columns by 5 rows. With radius 3 and the hero on the entrance, x 0..3 and y 0..3 are visible. */
+    /** 12 columns by 5 rows. With radius 3 and the hero on the entrance, cells with x*x + y*y <= 9 are visible. */
     private static final Maze MAZE = TestMazes.parse(
             "S...........",
             "............",
@@ -95,7 +95,8 @@ class GameStateAssemblerTest {
     void visibleCellsShowTheirTypeAndHiddenCellsShowNone() {
         GameStateDto dto = assembler.toDto(liveGame(newSession()));
 
-        assertEquals(new CellDto(3, 3, CellVisibility.VISIBLE, "FLOOR"), cellAt(dto, 3, 3));
+        assertEquals(new CellDto(2, 2, CellVisibility.VISIBLE, "FLOOR"), cellAt(dto, 2, 2));
+        assertEquals(new CellDto(3, 3, CellVisibility.HIDDEN, null), cellAt(dto, 3, 3));
         assertEquals(new CellDto(4, 3, CellVisibility.HIDDEN, null), cellAt(dto, 4, 3));
         assertEquals(new CellDto(11, 4, CellVisibility.HIDDEN, null), cellAt(dto, 11, 4));
     }

@@ -40,15 +40,15 @@ class VisibilityPolicyTest {
 
         assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(5, 5)));
         assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(8, 5)));
-        assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(2, 2)));
+        assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(3, 3)));
     }
 
     @Test
-    void theVisionAreaIsASquareSoCornersAreVisible() {
+    void theVisionAreaIsACircleSoCornersAreHidden() {
         GameSession session = sessionWithHeroAt(new Position(5, 5));
 
-        assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(8, 8)));
-        assertEquals(CellVisibility.VISIBLE, policy.visibilityOf(session, new Position(2, 8)));
+        assertEquals(CellVisibility.HIDDEN, policy.visibilityOf(session, new Position(8, 8)));
+        assertEquals(CellVisibility.HIDDEN, policy.visibilityOf(session, new Position(2, 8)));
     }
 
     @Test

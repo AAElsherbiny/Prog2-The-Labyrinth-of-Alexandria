@@ -42,9 +42,11 @@ class ExplorationTrackerTest {
     void revealsTheCellsAroundTheStartingPositionWhenCreated() {
         new ExplorationTracker(session, 2);
 
-        assertEquals(25, session.getExplored().size());
-        assertTrue(session.getExplored().contains(new Position(0, 0)));
-        assertTrue(session.getExplored().contains(new Position(4, 4)));
+        assertEquals(13, session.getExplored().size());
+        assertTrue(session.getExplored().contains(new Position(0, 2)));
+        assertTrue(session.getExplored().contains(new Position(4, 2)));
+        assertFalse(session.getExplored().contains(new Position(0, 0)));
+        assertFalse(session.getExplored().contains(new Position(4, 4)));
         assertFalse(session.getExplored().contains(new Position(5, 4)));
     }
 
@@ -54,8 +56,8 @@ class ExplorationTrackerTest {
 
         tracker.onEvent(new HeroMoved(1, new Position(2, 2), new Position(7, 7)));
 
-        assertTrue(session.getExplored().contains(new Position(6, 6)));
-        assertTrue(session.getExplored().contains(new Position(8, 8)));
+        assertTrue(session.getExplored().contains(new Position(6, 7)));
+        assertTrue(session.getExplored().contains(new Position(8, 7)));
         assertFalse(session.getExplored().contains(new Position(9, 9)));
     }
 
@@ -65,8 +67,8 @@ class ExplorationTrackerTest {
 
         tracker.onEvent(new TeleportedThroughLoophole(3, new Position(3, 2), new Position(8, 3)));
 
-        assertTrue(session.getExplored().contains(new Position(7, 2)));
-        assertTrue(session.getExplored().contains(new Position(9, 4)));
+        assertTrue(session.getExplored().contains(new Position(7, 3)));
+        assertTrue(session.getExplored().contains(new Position(9, 3)));
         assertFalse(session.getExplored().contains(new Position(6, 2)));
     }
 
@@ -79,7 +81,7 @@ class ExplorationTrackerTest {
         tracker.onEvent(new LifeLost(5, 2));
 
         assertTrue(session.getExplored().contains(new Position(2, 2)));
-        assertTrue(session.getExplored().contains(new Position(3, 3)));
+        assertTrue(session.getExplored().contains(new Position(3, 2)));
         assertFalse(session.getExplored().contains(new Position(8, 8)));
     }
 
@@ -123,7 +125,7 @@ class ExplorationTrackerTest {
 
         engine.playTurn(live, Direction.RIGHT);
 
-        assertTrue(live.getExplored().contains(new Position(2, 1)));
+        assertTrue(live.getExplored().contains(new Position(2, 0)));
         assertFalse(live.getExplored().contains(new Position(3, 0)));
     }
 

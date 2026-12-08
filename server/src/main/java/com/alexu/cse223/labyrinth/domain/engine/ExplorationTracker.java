@@ -70,7 +70,8 @@ public class ExplorationTracker implements GameObserver {
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dy = -radius; dy <= radius; dy++) {
                 Position candidate = new Position(center.x() + dx, center.y() + dy);
-                if (maze.isInside(candidate)) {
+                if (maze.isInside(candidate)
+                        && VisibilityPolicy.isWithinSight(center, candidate, radius)) {
                     session.getExplored().add(candidate);
                 }
             }
