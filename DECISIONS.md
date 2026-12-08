@@ -119,7 +119,7 @@ Paste this section into `DECISIONS.md` in the same pull request as the code.
 
 | # | Question | Decision | Status |
 |---|----------|----------|--------|
-| V1 | Shape of the vision area | A square around the hero: a cell is visible when both its horizontal and vertical distance to the hero are at most the radius (default 3). Walls do not block sight | Agreed |
+| V1 | Shape of the vision area | A circle around the hero, measured between cell centres: a cell is visible when dx² + dy² <= radius² (default radius 3, which gives 29 cells). Walls do not block sight | Agreed |
 | V2 | Who fills the explored set | The `ExplorationTracker` observer, from events only. `TurnEngine` has no fog code any more (F7) | Agreed |
 | V3 | Which cells count as seen | The engine publishes its events after the turn, so the tracker reveals around every cell an event names: the cell the hero stepped onto, the loophole she arrived at, and the entrance after a life is lost. This is slightly more than before, when only the final cell of the turn was revealed | Agreed |
 | V4 | What the state DTO contains | One `CellDto` per cell in row-major order (type is null when HIDDEN); enemies and gems only on VISIBLE cells (gems sorted by row, then column); the hero always; status `RUNNING`, `WON` or `LOST`; a score only once the game has ended | Agreed |
