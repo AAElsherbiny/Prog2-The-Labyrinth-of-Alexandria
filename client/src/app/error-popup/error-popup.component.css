@@ -1,0 +1,33 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.popup {
+  max-width: 28rem;
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--terracotta);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.popup-text {
+  margin: 0 0 0.75rem;
+  color: var(--terracotta);
+  font-size: 1.1rem;
+}
+
+.popup-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

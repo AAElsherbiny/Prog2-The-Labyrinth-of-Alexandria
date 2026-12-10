@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
+import { ErrorService } from '../error.service';
 import { GameApiService } from '../game-api.service';
 import { GameStore } from '../game-store';
 import { MazeSummaryDto } from '../models';
@@ -117,12 +118,11 @@ describe('StartScreenComponent', () => {
     });
   });
 
-  it('disables Start and shows a message when the seed is not a whole number', () => {
+  it('disables Start when the seed is not a whole number', () => {
     fillForm();
     type('seed', 'abc');
 
     expect(startButton().disabled).toBe(true);
-    expect(page.querySelector('.field-error')).not.toBeNull();
   });
 
   it('opens /game/:id once the store reports the new game id', () => {
@@ -198,8 +198,8 @@ describe('StartScreenComponent loading and error messages', () => {
     });
     const page: HTMLElement = fixture.nativeElement;
 
-    expect(message(page)).toContain('Could not load');
-    expect(page.querySelector('.error-message')).not.toBeNull();
+    expect(TestBed.inject(ErrorService).message()).toContain('Could not load');
+    expect(page.querySelector('.error-message button')).not.toBeNull();
   });
 
   it('keeps Start disabled while the lists are not loaded', async () => {
@@ -218,7 +218,7 @@ describe('StartScreenComponent loading and error messages', () => {
       levels: () => new Subject<string[]>(),
     });
     const page: HTMLElement = fixture.nativeElement;
-    expect(message(page)).toContain('Could not load');
+    expect(page.querySelector('.error-message')).not.toBeNull();
 
     fail = false; // the server is back, but the answer has not arrived yet
     page.querySelector<HTMLButtonElement>('.error-message button')!.click();

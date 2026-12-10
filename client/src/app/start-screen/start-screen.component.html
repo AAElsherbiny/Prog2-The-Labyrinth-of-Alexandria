@@ -6,7 +6,6 @@
 }
 @if (loadStatus() === 'error') {
   <p class="status-message error-message">
-    Could not load the mazes and levels. Check that the server is running.
     <button type="button" (click)="loadLists()">Try again</button>
   </p>
 }
@@ -37,7 +36,7 @@
     <select name="level" [value]="level()" (change)="level.set($any($event.target).value)">
       <option value="">-- choose a level --</option>
       @for (l of levels(); track l) {
-        <option [value]="l">{{ l }}</option>
+        <option [value]="l">{{ levelLabel(l) }}</option>
       }
     </select>
   </label>
@@ -50,11 +49,9 @@
       inputmode="numeric"
       [value]="seedText()"
       (input)="seedText.set($any($event.target).value)"
+      (blur)="checkSeed()"
     />
   </label>
-  @if (!seedValid()) {
-    <p class="field-error">The seed must be a whole number.</p>
-  }
 
   <app-view-toggle />
 

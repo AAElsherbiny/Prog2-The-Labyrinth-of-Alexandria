@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { ErrorService } from '../error.service';
 import { GameApiService } from '../game-api.service';
 import { GameStore } from '../game-store';
 import { MazeSummaryDto, StartGameRequest } from '../models';
@@ -25,6 +26,7 @@ export class StartScreenComponent {
   private api = inject(GameApiService);
   private store = inject(GameStore);
   private router = inject(Router);
+  private errors = inject(ErrorService);
 
   /** The mazes offered in the dropdown; empty until the server answers. */
   readonly mazes = signal<MazeSummaryDto[]>([]);
@@ -58,6 +60,16 @@ export class StartScreenComponent {
       this.seedValid(),
   );
 
+  /** Pops up a message when the typed seed is not a whole number (called when the box loses focus). */
+  checkSeed(): void {
+    if (!this.seedValid()) this.errors.show('The seed must be a whole number.');
+  }
+
+  /** Display name for a level id; the ids stay as the server sends them. */
+  levelLabel(id: string): string {
+    return id === 'MEDIUM' ? 'INTERMEDIATE' : id;
+  }
+
   constructor() {
     this.loadLists();
   }
@@ -74,7 +86,10 @@ export class StartScreenComponent {
         this.levels.set(levels);
         this.loadStatus.set('ready');
       },
-      error: () => this.loadStatus.set('error'),
+      error: () => {
+        this.loadStatus.set('error');
+        this.errors.show('Could not load the mazes and levels. Check that the server is running.');
+      },
     });
   }
 
