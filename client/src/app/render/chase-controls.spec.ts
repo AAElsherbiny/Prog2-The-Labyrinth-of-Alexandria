@@ -35,6 +35,13 @@ describe('chase controls', () => {
     expect(startHeading(toScene(stateFrom(['???', '?S?', '???'], { x: 1, y: 1 })))).toBe('DOWN');
   });
 
+  it('can look out from another cell than the hero\'s', () => {
+    const scene = toScene(stateFrom(['####', '#S.#', '#..#', '####'], { x: 2, y: 2 }));
+    expect(startHeading(scene, { x: 1, y: 1 })).toBe('DOWN');
+    expect(startHeading(scene, { x: 2, y: 1 })).toBe('DOWN');
+    expect(startHeading(scene)).toBe('UP'); // from the hero at (2,2): down and right are walls
+  });
+
   it('gives compass angles in the HUD convention (0 east, 90 north)', () => {
     expect(headingDegrees('RIGHT')).toBe(0);
     expect(headingDegrees('UP')).toBe(90);

@@ -1,4 +1,4 @@
-import { Direction } from '../models';
+import { Direction, PositionDto } from '../models';
 import { Scene, cellAt } from './scene';
 
 /**
@@ -49,12 +49,14 @@ export function worldDirection(heading: Direction, step: Step): Direction {
  * wall. Only cells the player can see count.
  *
  * @param scene the first scene of a game
+ * @param from the cell to look out from; the hero's cell unless given
+ *        (the shipwreck uses the entrance, TH21)
  * @returns the heading to start with; DOWN if every known neighbour is a wall
  */
-export function startHeading(scene: Scene): Direction {
+export function startHeading(scene: Scene, from: PositionDto = scene.hero): Direction {
   const steps: [Direction, number, number][] = [['DOWN', 0, 1], ['RIGHT', 1, 0], ['UP', 0, -1], ['LEFT', -1, 0]];
   for (const [dir, dx, dy] of steps) {
-    const cell = cellAt(scene, scene.hero.x + dx, scene.hero.y + dy);
+    const cell = cellAt(scene, from.x + dx, from.y + dy);
     if (cell && cell.type !== 'WALL') {
       return dir;
     }

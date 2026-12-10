@@ -7,26 +7,18 @@
   padding: 1.5rem 1rem;
 }
 
-/* Board and HUD side by side; the HUD drops under the board on a narrow screen */
-.layout {
+/* The view toggle, centred above the maze */
+.toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap);
-  align-items: flex-start;
   justify-content: center;
+  margin-bottom: 0.5rem;
 }
 
-/* The view toggle above the maze. The maze has no width of its own, so the column takes the free space */
+/* Exactly the maze's size: the HUD inside is absolutely positioned and fills it */
 .stage {
-  display: flex;
-  flex: 1 1 28rem;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.stage app-view-toggle {
-  align-self: center;
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 /* Arrow pad in a cross: up on top, left / down / right underneath */

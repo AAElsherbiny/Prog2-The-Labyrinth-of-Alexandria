@@ -1,3 +1,4 @@
+import { CarpetEdges, drawCarpet } from '../canvas2d/library-art';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { ThemePalette } from '../../theme/theme';
 import { alpha, mix } from '../color';
@@ -5,6 +6,20 @@ import { cellNoise } from '../scene';
 import { TilePainter, WallDecoration } from '../canvas2d/tile-painter';
 
 const SIZE = 256;
+
+/**
+ * One cell of the library's old carpet (drawCarpet) on a transparent canvas:
+ * the holes stay transparent, so with alphaTest the floor shows through.
+ *
+ * @param edges where the carpet's border runs
+ * @param holes how ripped it is (see carpetLook)
+ * @param seed details (see carpetLook)
+ */
+export function carpetTexture(p: ThemePalette, edges: CarpetEdges, holes: number, seed: number): Texture {
+  const [c, ctx] = canvas(128);
+  drawCarpet(ctx, p, 0, 0, 128, edges, holes, seed);
+  return toTexture(c);
+}
 
 function canvas(size = SIZE): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -119,8 +134,8 @@ export function floorTexture(p: ThemePalette): Texture {
  * @returns a transparent texture
  */
 export function decalTexture(painter: TilePainter, kind: WallDecoration): Texture {
-  const [c, ctx] = canvas(128);
-  painter.drawDecoration(ctx, kind, 0, 0, 128, 128);
+  const [c, ctx] = canvas(256); // 256 so carved and painted detail stays sharp up close
+  painter.drawDecoration(ctx, kind, 0, 0, 256, 256);
   return toTexture(c);
 }
 
@@ -138,5 +153,22 @@ export function glowTexture(): Texture {
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
+  return toTexture(c);
+}
+
+/**
+ * A wall side painted by a drawing helper (relief, mural): bare stone with the
+ * picture in the middle band.
+ *
+ * @param p the theme palette
+ * @param draw draws the picture into the box it is given
+ * @returns a texture for one wall side
+ */
+export function pictureWallTexture(p: ThemePalette,
+                                   draw: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void): Texture {
+  const [c, ctx] = canvas();
+  ctx.fillStyle = mix(p.wallFace, p.wallTop, 0.5);
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  draw(ctx, 0, SIZE * 0.12, SIZE, SIZE * 0.8);
   return toTexture(c);
 }

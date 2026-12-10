@@ -1,0 +1,98 @@
+<svg viewBox="0 0 200 212" aria-hidden="true">
+  <defs>
+    <radialGradient id="cmp-brass" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff1c1" />
+      <stop offset="0.22" stop-color="#e9c46a" />
+      <stop offset="0.55" stop-color="#b8862f" />
+      <stop offset="0.85" stop-color="#7a5418" />
+      <stop offset="1" stop-color="#4a3009" />
+    </radialGradient>
+    <linearGradient id="cmp-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe7a8" />
+      <stop offset="0.5" stop-color="#8a5f1c" />
+      <stop offset="1" stop-color="#f0cf7a" />
+    </linearGradient>
+    <radialGradient id="cmp-glass" cx="50%" cy="50%" r="50%">
+      <stop offset="0.55" stop-color="#140c04" stop-opacity="0" />
+      <stop offset="1" stop-color="#140c04" stop-opacity="0.45" />
+    </radialGradient>
+    <linearGradient id="cmp-needle-head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1d3a5f" />
+      <stop offset="0.5" stop-color="#7fa8d4" />
+      <stop offset="1" stop-color="#22426b" />
+    </linearGradient>
+    <linearGradient id="cmp-needle-tail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#10233b" />
+      <stop offset="0.5" stop-color="#3d5f86" />
+      <stop offset="1" stop-color="#10233b" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crown (winding knob) and its neck -->
+  <rect x="94" y="16" width="12" height="11" rx="2" fill="url(#cmp-brass)" />
+  <rect x="87" y="4" width="26" height="14" rx="4" fill="url(#cmp-brass)" stroke="#5a3b10" stroke-width="1" />
+  @for (k of [0, 1, 2, 3, 4, 5, 6]; track k) {
+    <line [attr.x1]="90 + k * 3.3" y1="6" [attr.x2]="90 + k * 3.3" y2="16" stroke="#6b4714" stroke-width="0.9" />
+  }
+
+  <!-- Polished rim: a thick ring (r 78 to 92), so the face inside is never filled and the maze shows through -->
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="85" fill="none" stroke="url(#cmp-brass)" stroke-width="14" />
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="91" fill="none" stroke="url(#cmp-rim)" stroke-width="2.5" />
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="78.5" fill="none" stroke="#4a3009" stroke-width="2.5" />
+
+  <!-- The rose turns with the view: degree ring, numbers, letters, star -->
+  <g class="rose" [style.transform]="spin(roseTurn())">
+    <circle [attr.cx]="cx" [attr.cy]="cy" r="70" fill="none" class="ring" stroke-width="15" />
+    @for (t of ticks; track t.deg) {
+      <line [attr.x1]="at(t.deg, 77).x" [attr.y1]="at(t.deg, 77).y"
+            [attr.x2]="at(t.deg, t.major ? 69 : 73).x" [attr.y2]="at(t.deg, t.major ? 69 : 73).y"
+            stroke="#2b1d0b" [attr.stroke-width]="t.major ? 1.4 : 0.8" />
+    }
+    @for (n of numbers; track n.deg) {
+      <text [attr.x]="at(n.deg, 65).x" [attr.y]="at(n.deg, 65).y" class="number"
+            [attr.transform]="'rotate(' + n.deg + ' ' + at(n.deg, 65).x + ' ' + at(n.deg, 65).y + ')'">{{ n.deg }}</text>
+    }
+    <!-- Eight-point star: outlines only, so the maze stays visible -->
+    <polygon class="star"
+      [attr.points]="at(0, 56).x + ',' + at(0, 56).y + ' ' + at(45, 12).x + ',' + at(45, 12).y + ' '
+        + at(90, 56).x + ',' + at(90, 56).y + ' ' + at(135, 12).x + ',' + at(135, 12).y + ' '
+        + at(180, 56).x + ',' + at(180, 56).y + ' ' + at(225, 12).x + ',' + at(225, 12).y + ' '
+        + at(270, 56).x + ',' + at(270, 56).y + ' ' + at(315, 12).x + ',' + at(315, 12).y" />
+    <polygon class="star minor"
+      [attr.points]="at(45, 40).x + ',' + at(45, 40).y + ' ' + at(90, 10).x + ',' + at(90, 10).y + ' '
+        + at(135, 40).x + ',' + at(135, 40).y + ' ' + at(180, 10).x + ',' + at(180, 10).y + ' '
+        + at(225, 40).x + ',' + at(225, 40).y + ' ' + at(270, 10).x + ',' + at(270, 10).y + ' '
+        + at(315, 40).x + ',' + at(315, 40).y + ' ' + at(0, 10).x + ',' + at(0, 10).y" />
+    @for (c of cardinals; track c.deg) {
+      <text [attr.x]="at(c.deg, 47).x" [attr.y]="at(c.deg, 47).y" class="cardinal" [class.north]="c.text === 'N'"
+            [attr.transform]="'rotate(' + c.deg + ' ' + at(c.deg, 47).x + ' ' + at(c.deg, 47).y + ')'">{{ c.text }}</text>
+    }
+    @for (o of ordinals; track o.deg) {
+      <text [attr.x]="at(o.deg, 33).x" [attr.y]="at(o.deg, 33).y" class="ordinal"
+            [attr.transform]="'rotate(' + o.deg + ' ' + at(o.deg, 33).x + ' ' + at(o.deg, 33).y + ')'">{{ o.text }}</text>
+    }
+  </g>
+
+  <!-- Glass: darker towards the rim for depth, clear in the middle -->
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="77.5" fill="url(#cmp-glass)" />
+
+  @if (onExit()) {
+    <circle [attr.cx]="cx" [attr.cy]="cy" r="20" class="exit-glow" />
+  } @else {
+    <!-- The needle points at the exit; the inner group adds a faint tremble -->
+    <g class="needle" [style.transform]="spin(needleTurn())">
+      <g class="tremble">
+        <polygon [attr.points]="cx + ',' + (cy - 60) + ' ' + (cx + 7) + ',' + cy + ' ' + (cx - 7) + ',' + cy"
+                 fill="url(#cmp-needle-head)" stroke="#0d1d31" stroke-width="0.8" />
+        <polygon [attr.points]="(cx - 7) + ',' + cy + ' ' + (cx + 7) + ',' + cy + ' ' + cx + ',' + (cy + 46)"
+                 fill="url(#cmp-needle-tail)" stroke="#0d1d31" stroke-width="0.8" />
+        <line [attr.x1]="cx" [attr.y1]="cy - 58" [attr.x2]="cx" [attr.y2]="cy + 44" stroke="#d6e6f7" stroke-width="0.6" opacity="0.7" />
+      </g>
+    </g>
+  }
+
+  <!-- Pivot cap and a glint on the glass -->
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="7" fill="url(#cmp-brass)" stroke="#4a3009" stroke-width="1" />
+  <circle [attr.cx]="cx" [attr.cy]="cy" r="2.4" fill="#4a3009" />
+  <ellipse [attr.cx]="cx - 28" [attr.cy]="cy - 38" rx="30" ry="14" transform="rotate(-35 72 78)" class="glint" />
+</svg>

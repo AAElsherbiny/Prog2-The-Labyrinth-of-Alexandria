@@ -1,11 +1,14 @@
 import { ThemeDefinition, ThemeId } from './theme';
 import { CATACOMBS } from './themes/catacombs.theme';
+import { LIBRARY } from './themes/library.theme';
+import { LIGHTHOUSE } from './themes/lighthouse.theme';
+import { SUNKEN } from './themes/sunken.theme';
 
 /**
- * Every theme the player can pick, in story order. The other three are added
+ * Every theme the player can pick, in story order. The last one is added
  * here as they are built; nothing else changes.
  */
-export const THEMES: readonly ThemeDefinition[] = [CATACOMBS];
+export const THEMES: readonly ThemeDefinition[] = [CATACOMBS, LIBRARY, SUNKEN, LIGHTHOUSE];
 
 /** The theme used when nothing (or something unknown) is stored. */
 export const DEFAULT_THEME: ThemeDefinition = CATACOMBS;

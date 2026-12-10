@@ -7,6 +7,7 @@ import { SPRITE_ROW, Scene, SceneCell } from '../scene';
 import { facingOf } from '../enemy-facing';
 import { painterFor } from './painter-registry';
 import { glow } from './glow';
+import { drawUnderwater } from './underwater';
 import { TilePainter } from './tile-painter';
 
 /** Size of one frame in the cleaned sprite sheets (5 columns x 4 rows). */
@@ -15,6 +16,10 @@ const FRAME = 128;
 const MIN_TILE = 40;
 const MAX_TILE = 72;
 const STEP_MS = 170;
+
+/** Camera lean towards a landmark (TH12): full within LEAN_NEAR cells of it, none beyond LEAN_FAR. */
+const LEAN_NEAR = 6;
+const LEAN_FAR = 14;
 
 /**
  * The 2D top-down view (3/4 perspective), drawn on one canvas.
@@ -141,12 +146,23 @@ export class CanvasRenderer implements BoardRenderer {
       this.painter.gem(ctx, g.x * t, g.y * t, t, time, motion);
     }
     this.drawCharacters(ctx, scene, pose, time, motion);
+    if (this.theme.atmosphere) {
+      drawUnderwater(ctx, scene, cam, { x: (pose.x + 0.5) * t, y: (pose.y + 0.5) * t }, t,
+        this.viewW, this.viewH, time, motion, this.theme);
+    }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.drawDarkness(ctx, scene, pose, cam, time, motion);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.translate(-cam.x, -cam.y);
+    // Something outside the maze with its own light (the lighthouse, TH12): over the darkness.
+    this.painter.landmark?.(scene)?.draw(ctx, t, time, motion, { x: cam.x, y: cam.y, w: this.viewW, h: this.viewH });
     this.drawLantern(ctx, pose, time, motion);
+    if (this.theme.atmosphere) {
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.fillStyle = this.theme.atmosphere.tint; // the water over everything
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+    }
   };
 
   /**
@@ -195,27 +211,49 @@ export class CanvasRenderer implements BoardRenderer {
                          motion: boolean): void {
     const t = this.tile;
     type Figure = { y: number; draw: () => void };
+    // Underwater, everyone floats a little above the sand and bobs, and the
+    // swimmers keep moving their fins or hair even when they stay in place.
+    const water = !!this.theme.atmosphere;
+    const float = (phase: number) => this.float(phase, time, motion);
+    // A glowing enemy (the ghost) floats, drifts through its frames and glows faintly.
+    const art = this.theme.enemy;
+    const spectral = !!art.glow;
     const figures: Figure[] = scene.enemies.map((e, i) => ({
       y: e.y,
       draw: () => {
         const sway = motion ? Math.sin(time / 300 + i * 1.7) * t * 0.015 : 0;
         const row = SPRITE_ROW[this.enemyFacing[i] ?? 'DOWN'];
-        this.sprite(ctx, this.enemySheet, 0, row, e.x, e.y, 1.55, sway);
+        const col = (water || spectral) && motion ? 1 + Math.floor(time / 240 + i) % 4 : 0;
+        const hover = spectral ? -t * 0.12 + (motion ? Math.sin(time / 600 + i * 2.1) * t * 0.06 : 0) : 0;
+        if (art.glow) {
+          const pulse = motion ? 0.85 + 0.15 * Math.sin(time / 700 + i) : 1;
+          glow(ctx, (e.x + 0.5) * t, (e.y + 0.3) * t + hover, t * 1.1, art.glow, 0.22 * pulse);
+        }
+        ctx.save();
+        ctx.globalAlpha = art.opacity ?? 1;
+        this.sprite(ctx, this.enemySheet, col, row, e.x, e.y, 1.55, sway + float(i * 2.1) + hover, water || spectral);
+        ctx.restore();
       },
     }));
     figures.push({
       y: pose.y,
       draw: () => {
-        const col = pose.moving ? 1 + Math.floor(pose.progress * 4) % 4 : 0;
-        this.sprite(ctx, this.heroSheet, col, SPRITE_ROW[pose.facing], pose.x, pose.y, 1.4, 0);
+        let col = pose.moving ? 1 + Math.floor(pose.progress * 4) % 4 : 0;
+        if (this.theme.heroMotion === 'swim' && motion) {
+          col = 1 + Math.floor(time / (pose.moving ? 110 : 220)) % 4; // always kicking
+        }
+        this.sprite(ctx, this.heroSheet, col, SPRITE_ROW[pose.facing], pose.x, pose.y, 1.4, float(0), water);
       },
     });
     figures.sort((a, b) => a.y - b.y).forEach((f) => f.draw());
   }
 
-  /** Draws one sprite-sheet frame, feet on the cell, with a soft shadow under it. */
+  /**
+   * Draws one sprite-sheet frame, feet on the cell, with a soft shadow under it
+   * (fainter when the figure floats).
+   */
   private sprite(ctx: CanvasRenderingContext2D, sheet: HTMLImageElement | null, col: number, row: number,
-                 x: number, y: number, scale: number, dy: number): void {
+                 x: number, y: number, scale: number, dy: number, floating = false): void {
     if (!sheet) {
       return;
     }
@@ -223,7 +261,7 @@ export class CanvasRenderer implements BoardRenderer {
     const size = t * scale;
     const cx = (x + 0.5) * t;
     const feet = (y + 0.9) * t;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = floating ? 'rgba(0, 0, 0, 0.18)' : 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
     ctx.ellipse(cx, feet - t * 0.03, t * 0.24, t * 0.08, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -265,6 +303,19 @@ export class CanvasRenderer implements BoardRenderer {
     glow(ctx, hx, hy, r, this.theme.palette.lanternGlow, 0.26);
   }
 
+  /**
+   * How far a figure floats above the sand underwater (TH11): a little up,
+   * bobbing gently; 0 on dry themes.
+   *
+   * @param phase offsets the bob so figures do not move in step
+   */
+  private float(phase: number, time: number, motion: boolean): number {
+    if (!this.theme.atmosphere) {
+      return 0;
+    }
+    return -this.tile * 0.1 + (motion ? Math.sin(time / 520 + phase) * this.tile * 0.05 : 0);
+  }
+
   /** The lantern in the hero's hand: brass cap and base, glowing amber glass. */
   private drawLantern(ctx: CanvasRenderingContext2D, pose: HeroPose, time: number, motion: boolean): void {
     const t = this.tile;
@@ -275,7 +326,7 @@ export class CanvasRenderer implements BoardRenderer {
     const [ox, oy] = hand[pose.facing];
     const swing = motion && pose.moving ? Math.sin(pose.progress * Math.PI * 2) * t * 0.02 : 0;
     const x = (pose.x + 0.5 + ox) * t + swing;
-    const y = (pose.y + 0.5 + oy) * t;
+    const y = (pose.y + 0.5 + oy) * t + this.float(0, time, motion); // a swimmer's lantern bobs with him
     const s = t * 0.09;
     const flame = motion ? 0.9 + 0.1 * Math.sin(time / 60) : 1;
     glow(ctx, x, y, t * 0.55 * flame, p.lantern, 0.55);
@@ -300,11 +351,31 @@ export class CanvasRenderer implements BoardRenderer {
   /** Top-left of the view in maze pixels: centred if the maze fits, else following the hero. */
   private camera(scene: Scene, pose: HeroPose): { x: number; y: number } {
     const t = this.tile;
-    const axis = (size: number, view: number, hero: number) =>
-      size <= view ? -(view - size) / 2 : Math.min(size - view, Math.max(0, hero - view / 2));
+    // The area the camera may show: the maze, and a landmark beside it if the theme has one.
+    const mark = this.painter.landmark?.(scene)?.bounds;
+    const x0 = Math.min(0, mark?.x0 ?? 0) * t;
+    const y0 = Math.min(0, mark?.y0 ?? 0) * t;
+    const x1 = Math.max(scene.width, mark?.x1 ?? 0) * t;
+    const y1 = Math.max(scene.height, mark?.y1 ?? 0) * t;
+    // Near the landmark the camera leans towards it (up to 40 % of the way when
+    // the hero is within LEAN_NEAR cells, fading out by LEAN_FAR), so the tower
+    // comes into view by the entrance without being chased off screen.
+    let lookX = (pose.x + 0.5) * t;
+    let lookY = (pose.y + 0.5) * t;
+    if (mark) {
+      const dx = ((mark.x0 + mark.x1) / 2) * t - lookX;
+      const dy = ((mark.y0 + mark.y1) / 2) * t - lookY;
+      const d = Math.hypot(dx, dy) / t;
+      const lean = 0.4 * Math.min(1, Math.max(0, (LEAN_FAR - d) / (LEAN_FAR - LEAN_NEAR)));
+      lookX += dx * lean;
+      lookY += dy * lean;
+    }
+    // Centred when it all fits; otherwise following the hero, never past the area's edges.
+    const axis = (min: number, max: number, view: number, look: number) =>
+      max - min <= view ? min - (view - (max - min)) / 2 : Math.min(max - view, Math.max(min, look - view / 2));
     return {
-      x: axis(scene.width * t, this.viewW, (pose.x + 0.5) * t),
-      y: axis(scene.height * t, this.viewH, (pose.y + 0.5) * t),
+      x: axis(x0, x1, this.viewW, lookX),
+      y: axis(y0, y1, this.viewH, lookY),
     };
   }
 

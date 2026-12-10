@@ -1,104 +1,101 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HudComponent } from './hud.component';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore } from '../game-store';
-import { GameApiService } from '../game-api.service';
-import { FakeGameApiService } from '../testing/fake-game-api.service';
-import { HUD } from '../testing/fixtures';
 import { HudDto } from '../models';
 import { HeadingService } from '../maze-view/heading.service';
+import { stateFrom } from '../render/testing/state-builder';
 import { ViewSettingsService } from '../theme/view-settings.service';
+import { HudComponent } from './hud.component';
+
+const HUD: HudDto = {
+  lives: 3, position: { x: 4, y: 7 }, turn: 14, gemsCollected: 2, level: 'MEDIUM',
+  bearing: 'NE', bearingDegrees: 45, status: 'RUNNING',
+};
 
 describe('HudComponent', () => {
   let fixture: ComponentFixture<HudComponent>;
-  let store: GameStore;
+  let el: HTMLElement;
+  const show = (hud: Partial<HudDto>) => {
+    fixture.componentRef.setInput('hud', { ...HUD, ...hud });
+    fixture.detectChanges();
+  };
+  const text = (sel: string) => el.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim();
 
-  const text = (): string => fixture.nativeElement.textContent;
-  const el = (selector: string): HTMLElement | null => fixture.nativeElement.querySelector(selector);
-
-  async function show(hud: HudDto): Promise<void> {
-    fixture.componentRef.setInput('hud', hud);
-    await fixture.whenStable();
-  }
-
-  beforeEach(async () => {
-    localStorage.clear(); // start every test in 2D
-    await TestBed.configureTestingModule({
-      imports: [HudComponent],
-      providers: [{ provide: GameApiService, useClass: FakeGameApiService }], // no real HTTP
-    }).compileComponents();
-    store = TestBed.inject(GameStore);
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers(); // also fakes requestAnimationFrame; advance() runs it
     fixture = TestBed.createComponent(HudComponent);
-    await show(HUD);
+    el = fixture.nativeElement;
+    show({});
   });
 
-  // --- Step 2 tests (unchanged) ---
-  it('draws one heart per life', () => {
-    expect(fixture.nativeElement.querySelectorAll('.hearts span').length).toBe(3);
+  afterEach(() => vi.useRealTimers());
+
+  /** Lets the HUD's animation frame and timers run, then redraws. */
+  const advance = (ms: number) => {
+    vi.advanceTimersByTime(ms);
+    fixture.detectChanges();
+  };
+
+  it('shows level, turn, position and gems from the HudDto (spec 2.4)', () => {
+    expect(text('.level')).toBe('Medium');
+    expect(text('.turn')).toContain('14');
+    expect(text('.turn')).toContain('4, 7');
+    expect(el.querySelector('.turn')?.getAttribute('aria-label')).toBe('Medium level, turn 14, position 4, 7');
+    expect(text('.gems')).toBe('2');
   });
 
-  it('shows position, turn, gems and level from the HUD', () => {
-    expect(text()).toContain('Position (1, 1)');
-    expect(text()).toContain('Turn 0');
-    expect(text()).toContain('Gems 0');
-    expect(text()).toContain('Level EASY');
+  it('draws one full heart per life, with at least three slots', () => {
+    show({ lives: 1 });
+    expect(el.querySelectorAll('.heart').length).toBe(3);
+    expect(el.querySelectorAll('.heart:not(.empty)').length).toBe(1);
+    show({ lives: 5 });
+    expect(el.querySelectorAll('.heart').length).toBe(5);
+    expect(el.querySelectorAll('.heart.empty').length).toBe(0);
   });
 
-  it('shows the bearing to the nearest exit', () => {
-    expect(text()).toContain('SE');
+  it('points the needle at the exit with north up in 2D', () => {
+    const needle = el.querySelector<SVGGElement>('.needle');
+    expect(needle?.style.transform).toBe('rotate(45deg)'); // 90 - 45: up-right
+    expect(el.querySelector('app-compass')?.getAttribute('aria-label')).toContain('north-east');
   });
 
-  it('shows "On the exit" and no arrow when the server sends no bearing', async () => {
-    await show({ ...HUD, bearing: null, bearingDegrees: 0 });
-    expect(text()).toContain('On the exit');
-    expect(el('.arrow')).toBeNull();
-  });
-
-  it('redraws when a new HUD arrives', async () => {
-    await show({ ...HUD, lives: 2, turn: 5 });
-    expect(fixture.nativeElement.querySelectorAll('.hearts span').length).toBe(2);
-    expect(text()).toContain('Turn 5');
-  });
-
-  // --- Step 3: compass ---
-  it('rotates the arrow by minus the bearing degrees', async () => {
-    await show({ ...HUD, bearing: 'N', bearingDegrees: 90 });
-    expect(el('.arrow')!.style.transform).toBe('rotate(-90deg)');
-  });
-
-  it('turns the arrow with the camera in 3D, so up means ahead', async () => {
+  it('turns the compass with the camera in 3D', () => {
     TestBed.inject(ViewSettingsService).setMode('3d');
-    const heading = TestBed.inject(HeadingService); // starts facing DOWN (south)
-    await show({ ...HUD, bearing: 'S', bearingDegrees: 270 });
-    expect(el('.arrow')!.style.transform).toBe('rotate(-90deg)'); // the exit is ahead: arrow up
-
-    heading.fromKey('LEFT'); // now facing east, the exit is on the right
-    await fixture.whenStable();
-    expect(el('.arrow')!.style.transform).toBe('rotate(-360deg)'); // arrow points right
+    const heading = TestBed.inject(HeadingService);
+    heading.follow(stateFrom(['###', '#S.', '###'], { x: 1, y: 1 }, 3, { gameId: 'x' })); // faces east
+    fixture.detectChanges();
+    expect(el.querySelector<SVGGElement>('.rose')?.style.transform).toBe('rotate(-90deg)'); // short way round
+    expect(el.querySelector<SVGGElement>('.needle')?.style.transform).toBe('rotate(-45deg)'); // 0 - 45
   });
 
-  it('ignores the camera heading in 2D', async () => {
-    TestBed.inject(HeadingService).fromKey('LEFT');
-    await show({ ...HUD, bearing: 'S', bearingDegrees: 270 });
-    expect(el('.arrow')!.style.transform).toBe('rotate(-270deg)');
+  it('shows the exit glow instead of the needle on an exit', () => {
+    show({ bearing: null, bearingDegrees: 0 });
+    expect(el.querySelector('.needle')).toBeNull();
+    expect(el.querySelector('.exit-glow')).not.toBeNull();
   });
 
-  // --- Step 3: heart flash (Observer) ---
-  it('flashes the hearts when a LifeLost event arrives', async () => {
-    store.events$.next({ type: 'LifeLost', turn: 1, details: { livesRemaining: 2 } });
-    await fixture.whenStable();
-    expect(el('.hearts')!.classList).toContain('flash');
+  it('flashes and announces on LifeLost, then calms down', () => {
+    TestBed.inject(GameStore).events$.next({ type: 'LifeLost', turn: 15, details: { livesRemaining: 2 } });
+    advance(20);
+    expect(el.querySelector('.lives')?.classList).toContain('hit');
+    expect(el.querySelector('.hit-flash')?.classList).toContain('on');
+    expect(text('.sr-only')).toBe('Life lost. 2 left.');
+    advance(1000);
+    expect(el.querySelector('.lives')?.classList).not.toContain('hit');
   });
 
-  it('stops flashing after 600 ms', async () => {
-    store.events$.next({ type: 'LifeLost', turn: 1, details: { livesRemaining: 2 } });
-    await new Promise(resolve => setTimeout(resolve, 700)); // wait a bit longer than the flash
-    await fixture.whenStable();
-    expect(el('.hearts')!.classList).not.toContain('flash');
+  it('glows the gem plaque on GemCollected', () => {
+    TestBed.inject(GameStore).events$.next({ type: 'GemCollected', turn: 15, details: {} });
+    advance(20);
+    expect(el.querySelector('.gems')?.classList).toContain('gained');
+    expect(text('.sr-only')).toBe('Emerald collected.');
   });
 
-  it('does not flash for other events', async () => {
-    store.events$.next({ type: 'GemCollected', turn: 1, details: {} });
-    await fixture.whenStable();
-    expect(el('.hearts')!.classList).not.toContain('flash');
+  it('ignores other events', () => {
+    TestBed.inject(GameStore).events$.next({ type: 'HeroMoved', turn: 15, details: {} });
+    advance(20);
+    expect(el.querySelector('.lives')?.classList).not.toContain('hit');
+    expect(text('.sr-only')).toBe('');
   });
 });

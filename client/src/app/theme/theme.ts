@@ -21,6 +21,13 @@ export interface CharacterArt {
   height: number;
   /** Extra rotation (radians) so the model faces +z when the hero moves DOWN. */
   modelYaw: number;
+  /** Below 1 for see-through characters (the ghost), in both views. */
+  opacity?: number;
+  /**
+   * A faint glow round the character (the ghost), #rrggbb. A glowing character
+   * also floats a little above the floor and drifts.
+   */
+  glow?: string;
 }
 
 /** All colours of one theme. Renderers read these; no colour is written in renderer code. */
@@ -36,6 +43,22 @@ export interface ThemePalette {
   /** Darkness laid over explored cells and the lantern's edge: rgba with alpha. */
   shade: string;
   lampFlame: string;
+  /** Paper, papyrus and scroll colour. */
+  parchment: string;
+  /** Small accent colours for props (book spines, paintings); may be empty. */
+  accents: readonly string[];
+}
+
+/**
+ * Water instead of air (the sunken city): both views tint everything blue,
+ * add drifting particles and rising bubbles, and the 3D view adds fog and
+ * light shafts from the surface. Themes without it are "dry".
+ */
+export interface Atmosphere {
+  /** Colour laid over the whole view, rgba with a low alpha. */
+  tint: string;
+  /** The water's own colour: 3D fog and background (#rrggbb). */
+  water: string;
 }
 
 export interface ThemeDefinition {
@@ -50,4 +73,6 @@ export interface ThemeDefinition {
   enemyName: string;
   gemName: string;
   heroMotion: HeroMotion;
+  /** Set for the underwater theme only. */
+  atmosphere?: Atmosphere;
 }

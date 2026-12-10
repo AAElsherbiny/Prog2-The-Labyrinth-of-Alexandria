@@ -1,10 +1,12 @@
 @if (store.state(); as state) {
-  <div class="layout">
-    <div class="stage">
-      <app-view-toggle />
-      <app-maze-view [state]="state" [theme]="view.theme()" [mode]="view.mode()"
-                     (renderFailed)="view.setMode('2d')" />
-    </div>
+  <div class="toolbar">
+    <app-view-toggle />
+  </div>
+
+  <!-- The HUD lies over the maze, so both share one wrapper the size of the maze -->
+  <div class="stage">
+    <app-maze-view [state]="state" [theme]="view.theme()" [mode]="view.mode()"
+                   (renderFailed)="view.setMode('2d')" />
     @if (store.hud(); as hud) {
       <app-hud [hud]="hud" />
     }
