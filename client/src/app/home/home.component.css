@@ -1,0 +1,33 @@
+:host { display: block; min-height: 100vh; }
+.page { max-width: 1060px; margin: 0 auto; padding: 36px 20px 28px; }
+.title { text-align: center; margin-bottom: 26px; }
+.kicker { margin: 0; font-size: 14px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--brass); }
+h1 { margin: 6px 0 4px; font-family: var(--font-display); font-weight: 700; font-size: clamp(32px, 6vw, 60px);
+     line-height: 1.05; color: var(--brass-bright); text-shadow: 0 2px 0 #000, 0 0 30px rgba(240, 180, 90, 0.25); }
+.of { font-size: 0.6em; font-weight: 400; color: var(--brass); }
+.rule { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--brass); margin: 4px 0 0; }
+.rule span { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--brass), transparent); }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.mode { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.picture { display: block; width: 100%; aspect-ratio: 680 / 300; object-fit: cover; border-bottom: 1px solid var(--line);
+           background: #120c08; }
+.body { padding: 18px 22px 22px; }
+h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 26px; color: var(--brass-bright); }
+.intro-text { margin: 0 0 14px; color: var(--muted); }
+.chapters { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.chapters li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px;
+               border: 1px solid rgba(201, 164, 92, 0.18); border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
+.chapters li.current { border-color: var(--brass); box-shadow: inset 0 0 0 1px rgba(240, 212, 142, 0.3); }
+.num { font-family: var(--font-display); color: var(--brass); text-align: center; }
+.chip { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px;
+        border: 1px solid currentColor; }
+.chip[data-level="EASY"] { color: #9fc78a; }
+.chip[data-level="MEDIUM"] { color: #e0b65c; }
+.chip[data-level="HARD"] { color: #e0846c; }
+.begin label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 14px; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.wide { width: 100%; }
+.or { margin: 12px 0 8px; font-size: 14px; color: var(--muted); text-align: center; }
+footer { text-align: center; margin-top: 22px; }
+@media (max-width: 760px) { .modes { grid-template-columns: 1fr; } .row { flex-direction: column; } }

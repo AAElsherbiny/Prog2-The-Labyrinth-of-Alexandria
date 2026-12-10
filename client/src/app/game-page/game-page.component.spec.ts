@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ErrorService } from '../error.service';
+import { GAME_PORT, GamePort } from '../game-port';
 import { GameStore } from '../game-store';
 import { HeadingService } from '../maze-view/heading.service';
 import { BOARD_RENDERER_FACTORY } from '../maze-view/maze-view.component';
@@ -10,7 +11,7 @@ import { BoardRenderer } from '../render/board-renderer';
 import { ViewSettingsService } from '../theme/view-settings.service';
 import { HUD, STATE } from '../testing/fixtures';
 import { GamePageComponent } from './game-page.component';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 
 describe('GamePageComponent', () => {
@@ -45,6 +46,8 @@ describe('GamePageComponent', () => {
   };
   const createRenderer = vi.fn(async () => renderer);
 
+  const port: GamePort = { mazes: () => of([]), levels: () => of([]), start: () => of('next') };
+
   /** Creates the page. `routeId` is the :id in the URL (null = no id). */
   async function create(routeId: string | null = 'abc') {
     await TestBed.configureTestingModule({
@@ -53,6 +56,8 @@ describe('GamePageComponent', () => {
         { provide: GameStore, useValue: store },
         { provide: Router, useValue: router },
         { provide: BOARD_RENDERER_FACTORY, useValue: createRenderer },
+        // The end panel can start a story's next chapter; these tests never do
+        { provide: GAME_PORT, useValue: port },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap(routeId ? { id: routeId } : {}) } },
@@ -257,38 +262,47 @@ describe('GamePageComponent', () => {
     });
   });
 
-  describe('end screen', () => {
+  describe('end panel', () => {
+    /** The buttons of the finish panel, in order. */
+    const endButtons = () => page.querySelectorAll<HTMLButtonElement>('app-finish-panel .actions button');
+
     it('is hidden while the game is running', async () => {
       await create();
-      expect(page.querySelector('.end')).toBeNull();
+      expect(page.querySelector('app-finish-panel')).toBeNull();
+    });
+
+    it('lies over the maze, inside the stage', async () => {
+      state.set(WON);
+      await create();
+      expect(page.querySelector('.stage app-finish-panel')).not.toBeNull();
     });
 
     it('says "You escaped!" and shows the score for a WON game', async () => {
       state.set(WON);
       await create();
-      expect(page.querySelector('.end h2')?.textContent).toContain('You escaped!');
-      expect(page.querySelector('.score')?.textContent).toMatch(/Gems 2.*Turns 30.*75 s/);
+      expect(page.querySelector('app-finish-panel h2')?.textContent).toContain('You escaped!');
+      const values = [...page.querySelectorAll('app-finish-panel .stats .value')].map((v) => v.textContent?.trim());
+      expect(values.slice(0, 3)).toEqual(['2', '1', '30']); // gems, lives left, turns
     });
 
-    it('says "Game over" and shows the score for a LOST game', async () => {
+    it('says "Game over" for a LOST game', async () => {
       state.set(LOST);
       await create();
-      expect(page.querySelector('.end h2')?.textContent).toContain('Game over');
-      expect(page.querySelector('.score')?.textContent).toMatch(/Gems 0.*Turns 12.*20 s/);
+      expect(page.querySelector('app-finish-panel h2')?.textContent).toContain('Game over');
     });
 
     it('Restart calls store.restart()', async () => {
       state.set(WON);
       await create();
-      page.querySelectorAll<HTMLButtonElement>('.end-actions button')[0].click();
+      endButtons()[0].click();
       expect(store.restart).toHaveBeenCalledOnce();
     });
 
-    it('New game goes back to the start screen', async () => {
+    it('New maze goes to "choose a maze"', async () => {
       state.set(LOST);
       await create();
-      page.querySelectorAll<HTMLButtonElement>('.end-actions button')[1].click();
-      expect(router.navigate).toHaveBeenCalledWith(['/']);
+      endButtons()[1].click();
+      expect(router.navigate).toHaveBeenCalledWith(['/play']);
     });
 
     it('keeps accepting moves after the end, so the server can answer 409', async () => {

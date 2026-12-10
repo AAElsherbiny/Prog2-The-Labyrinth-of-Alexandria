@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
-import { StartScreenComponent } from './start-screen/start-screen.component';
+import { ChooseMazeComponent } from './choose-maze/choose-maze.component';
 import { GamePageComponent } from './game-page/game-page.component';
+import { HomeComponent } from './home/home.component';
 
 export const routes: Routes = [
-  { path: '', component: StartScreenComponent },
+  { path: '', component: HomeComponent },
+  { path: 'play', component: ChooseMazeComponent },
   { path: 'game/:id', component: GamePageComponent },
 ];

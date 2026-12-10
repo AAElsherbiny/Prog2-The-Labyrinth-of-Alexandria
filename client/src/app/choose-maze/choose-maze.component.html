@@ -1,0 +1,78 @@
+<div class="page">
+  <button type="button" class="link back" (click)="back()">‹ Back</button>
+  <h1>Choose a maze</h1>
+
+  @if (errors.message(); as m) {
+    <p class="error-banner" role="alert">{{ m }}</p>
+  }
+
+  @switch (phase()) {
+    @case ('loading') {
+      <p class="status-message" role="status">Unrolling the maps…</p>
+    }
+    @case ('failed') {
+      <div class="panel failed" role="alert">
+        <p>The mazes could not be loaded.</p>
+        <button type="button" (click)="load()">Try again</button>
+      </div>
+    }
+    @default {
+      <form class="panel form" (submit)="$event.preventDefault(); start()" novalidate>
+        <div class="grid">
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" type="text" maxlength="40" autocomplete="nickname" [value]="name()"
+                   (input)="name.set($any($event.target).value)" [attr.aria-invalid]="tried() && !nameOk()"
+                   aria-describedby="name-error" />
+            @if (tried() && !nameOk()) { <p id="name-error" class="field-error">Enter a name.</p> }
+          </div>
+
+          <div class="field">
+            <label for="maze">Maze</label>
+            <select id="maze" [value]="mazeId()" (change)="mazeId.set($any($event.target).value)">
+              @for (m of mazes(); track m.id) {
+                <option [value]="m.id" [selected]="m.id === mazeId()">{{ m.name }} ({{ m.width }}×{{ m.height }})</option>
+              }
+            </select>
+          </div>
+
+          <fieldset class="field">
+            <legend>Difficulty</legend>
+            <div class="segmented">
+              @for (l of levels(); track l) {
+                <label [class.on]="level() === l" [attr.data-level]="l">
+                  <input type="radio" name="level" [value]="l" [checked]="level() === l" (change)="level.set(l)" />
+                  {{ l.toLowerCase() }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="seed">Seed <span class="optional">(optional)</span></label>
+            <input id="seed" type="text" inputmode="numeric" placeholder="Leave empty for a new game"
+                   [value]="seedText()" (input)="seedText.set($any($event.target).value)"
+                   [attr.aria-invalid]="!seed().ok" aria-describedby="seed-help" />
+            <p id="seed-help" [class.field-error]="!seed().ok" class="help">
+              {{ seed().ok ? 'The same seed replays the same game.' : 'A whole number, up to 16 digits.' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <span class="label" id="theme-label">Theme</span>
+            <span class="view"><span class="label">View</span><app-view-toggle /></span>
+          </div>
+          <app-theme-picker variant="cards" aria-labelledby="theme-label" />
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary big" [disabled]="!valid() || starting()">
+            {{ starting() ? 'Opening the gate…' : 'Enter the labyrinth' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

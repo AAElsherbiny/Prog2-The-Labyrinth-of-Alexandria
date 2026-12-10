@@ -1,0 +1,69 @@
+@if (intro.playing()) {
+  <app-intro (done)="intro.done()" />
+}
+@if (card(); as c) {
+  <app-chapter-card [chapter]="c" [waiting]="true" />
+}
+
+<div class="page">
+  <header class="title">
+    <p class="kicker">A descent beneath the ancient city</p>
+    <h1>The Labyrinth <span class="of">of</span> Alexandria</h1>
+    <p class="rule" aria-hidden="true"><span></span>✦<span></span></p>
+  </header>
+
+  @if (errors.message(); as m) {
+    <p class="error-banner" role="alert">{{ m }}</p>
+  }
+
+  <div class="modes">
+    <section class="mode panel" aria-labelledby="story-h">
+      <img class="picture" [src]="storyPicture" alt="" />
+      <div class="body">
+        <h2 id="story-h">Story</h2>
+        <p class="intro-text">Four chapters, one journey: each exit leads into the next maze.</p>
+        <ol class="chapters">
+          @for (c of chapters; track c.number) {
+            <li [class.current]="story.progress()?.index === c.number - 1 && resumable()">
+              <span class="num">{{ roman[c.number - 1] }}</span>
+              <span class="chapter-title">{{ c.title }}</span>
+              <span class="chip" [attr.data-level]="c.level">{{ c.level.toLowerCase() }}</span>
+            </li>
+          }
+        </ol>
+        @if (resumable()) {
+          <button type="button" class="primary wide" (click)="resume()">
+            Continue · Chapter {{ roman[story.progress()!.index] }}
+          </button>
+          <p class="or">or begin again:</p>
+        }
+        <form class="begin" (submit)="$event.preventDefault(); begin()">
+          <label for="story-name">Your name</label>
+          <div class="row">
+            <input id="story-name" type="text" maxlength="40" autocomplete="nickname" [value]="name()"
+                   (input)="name.set($any($event.target).value)"
+                   [attr.aria-invalid]="tried() && !nameOk()" aria-describedby="story-name-error" />
+            <button type="submit" [class.primary]="!resumable()">Begin the story</button>
+          </div>
+          @if (tried() && !nameOk()) {
+            <p id="story-name-error" class="field-error">Enter a name to begin.</p>
+          }
+        </form>
+      </div>
+    </section>
+
+    <section class="mode panel" aria-labelledby="choose-h">
+      <img class="picture" [src]="choosePicture" alt="" />
+      <div class="body">
+        <h2 id="choose-h">Choose a maze</h2>
+        <p class="intro-text">One maze, your way: pick the maze, the difficulty, the theme and the view, and an optional seed
+          to replay the same game.</p>
+        <button type="button" class="primary wide" (click)="openChoose()">Choose a maze ›</button>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <button type="button" class="link" (click)="intro.replay()">Watch the intro again</button>
+  </footer>
+</div>

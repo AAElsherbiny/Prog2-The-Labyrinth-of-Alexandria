@@ -42,21 +42,3 @@
 .left { grid-area: left; }
 .down { grid-area: down; }
 .right { grid-area: right; }
-
-/* End screen: a centred panel under the pad */
-.end {
-  max-width: 24rem;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.score {
-  margin: 0 0 var(--gap);
-  color: var(--text-muted);
-}
-
-.end-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-}

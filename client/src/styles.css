@@ -1,213 +1,33 @@
 /*
- * The Labyrinth of Alexandria: global theme (decision U1 in DECISIONS.md, section 4e).
+ * The Labyrinth of Alexandria: global styles (decision U7 in DECISIONS.md).
  *
- * Night over the harbour of ancient Alexandria: deep lapis-blue sky and sea, limestone panels,
- * gold lettering, papyrus-coloured text, and the fire of the Pharos lighthouse as the accent.
+ * The look of every page round the maze lives in styles/labyrinth.css: colours, fonts, buttons,
+ * form controls and the shared classes (.panel, .status-message, .error-banner, .field-error).
  *
- * RULE FOR EVERYONE: never write a raw colour in a component CSS file. Use a variable from the
- * :root block below. If you need a colour that does not exist, add it here and tell the team.
+ * RULE FOR EVERYONE: never write a raw colour in a component CSS file. Use a variable from
+ * labyrinth.css. If you need a colour that does not exist, add it there and tell the team.
  */
+@import './styles/labyrinth.css';
 
+/*
+ * Older names, still read by components that predate labyrinth.css (error popup, game page).
+ * They point at the new palette, so those components follow the new look without changes.
+ */
 :root {
-  /* Surfaces */
-  --bg: #0e1620;             /* night sky over the harbour */
-  --bg-glow: #1b3347;        /* lapis glow behind the page */
-  --panel: #1c2733;          /* limestone in shadow */
-  --panel-raised: #26343f;   /* inputs and buttons on a panel */
-  --border: #5a4a2a;         /* dull bronze */
+  --border: var(--line);
+  --text-muted: var(--muted);
+  --terracotta: var(--danger);
 
-  /* Text */
-  --text: #f1e7cf;           /* papyrus */
-  --text-muted: #b3a583;
-  --text-on-gold: #1a1408;   /* dark text for use on a gold background */
-
-  /* Accents */
-  --gold: #d4a94a;           /* titles, borders, the primary button */
-  --gold-bright: #f0c75e;    /* hover and focus */
-  --lapis: #3b78a8;          /* links and secondary highlights */
-  --turquoise: #3fa7a0;      /* faience: success, gems */
-  --terracotta: #e0836c;     /* errors and lost lives (readable on dark panels) */
-  --pharos: #ffb347;         /* lighthouse fire: the compass arrow */
-
-  /* Maze board (B): one variable per cell type and sprite */
-  --cell-floor: #c9b78e;     /* sandstone */
-  --cell-wall: #3a3328;      /* dark masonry */
-  --cell-well: #2c5f7c;      /* water */
-  --cell-loophole: #6f4f8f;  /* shimmer of a passage */
-  --cell-entrance: #6c9a6a;
-  --cell-exit: #d4a94a;
-  --cell-fog: #0a0f15;       /* cells the hero cannot see */
-  --hero: #3fa7a0;
-  --enemy: #c0553c;
-  --gem: #7fe0d4;
-
-  /* HUD (A) */
-  --heart: #d9594a;
-  --heart-empty: #4a3a38;
-
-  /* Shape and type */
-  --radius: 6px;
+  /* Sizes, not colours */
+  --radius: 8px;
   --gap: 1rem;
-  --font-body: Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
-  --font-title: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 1.05rem;
-  line-height: 1.5;
-  background: radial-gradient(ellipse at 50% 0%, var(--bg-glow) 0%, var(--bg) 65%) fixed;
-}
-
-/* Titles: spaced gold capitals, like an inscription */
-h1,
-h2,
-h3 {
-  margin: 0 0 var(--gap);
-  font-family: var(--font-title);
-  font-weight: normal;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-h1 {
-  font-size: 1.9rem;
-  text-align: center;
-  text-shadow: 0 0 18px rgba(240, 199, 94, 0.25);
-}
-
-h2 {
-  font-size: 1.3rem;
-}
-
-/* A raised stone panel: the shared container for forms, the HUD and the end screen */
-.panel {
-  padding: 1.5rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--gold);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
-/* Form controls */
+/* Form labels: the text above a field */
 label {
   display: grid;
   gap: 0.3rem;
   color: var(--text-muted);
   font-size: 0.9rem;
   letter-spacing: 0.04em;
-}
-
-input,
-select {
-  padding: 0.55rem 0.7rem;
-  color: var(--text);
-  font: inherit;
-  background: var(--panel-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-input::placeholder {
-  color: var(--text-muted);
-}
-
-/* Primary button: gold plate */
-button {
-  padding: 0.6rem 1.2rem;
-  color: var(--text-on-gold);
-  font: inherit;
-  font-family: var(--font-title);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  background: var(--gold);
-  border: 1px solid var(--gold-bright);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: var(--gold-bright);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* A toggle button that is not the chosen one (the 2D/3D switch) is an outline */
-button[aria-pressed='false'] {
-  color: var(--gold);
-  background: transparent;
-  border-color: var(--gold);
-}
-
-button[aria-pressed='false']:hover:not(:disabled) {
-  color: var(--text-on-gold);
-}
-
-/* Keyboard focus must always be visible (the game is played with the keyboard) */
-:is(input, select, button):focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-/* Messages shared by every screen */
-.status-message {
-  margin: 0 0 var(--gap);
-  padding: 0.7rem 1rem;
-  color: var(--text-muted);
-  background: var(--panel);
-  border-left: 3px solid var(--lapis);
-  border-radius: var(--radius);
-}
-
-.error-message,
-.error-banner {
-  color: var(--terracotta);
-  border-left: 3px solid var(--terracotta);
-}
-
-.error-banner {
-  margin: 0 0 var(--gap);
-  padding: 0.7rem 1rem;
-  background: var(--panel);
-  border-radius: var(--radius);
-}
-
-.field-error {
-  margin: 0;
-  color: var(--terracotta);
-  font-size: 0.9rem;
-}
-
-/* A button inside a message (for example "Try again") is a quiet outline, not a gold plate */
-.status-message button {
-  margin-left: 0.5rem;
-  padding: 0.25rem 0.7rem;
-  color: var(--gold);
-  background: transparent;
-  border: 1px solid var(--gold);
-}
-
-.status-message button:hover:not(:disabled) {
-  color: var(--text-on-gold);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
-  }
 }

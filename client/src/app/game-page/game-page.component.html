@@ -10,6 +10,8 @@
     @if (store.hud(); as hud) {
       <app-hud [hud]="hud" />
     }
+    <!-- The end panel: the client never decides who won, it shows the status the server sent -->
+    <app-game-end [state]="state" (restart)="store.restart()" />
   </div>
 
   <!-- On-screen arrows for mouse and touch users; they do exactly what the keyboard does -->
@@ -19,22 +21,6 @@
     <button type="button" class="down" aria-label="Move down" (click)="move('DOWN')">&#8595;</button>
     <button type="button" class="right" aria-label="Move right" (click)="move('RIGHT')">&#8594;</button>
   </div>
-
-  <!-- The end screen only shows what the server decided; the client never decides who won -->
-  @if (state.status !== 'RUNNING') {
-    <div class="end panel" role="status">
-      <h2>{{ state.status === 'WON' ? 'You escaped!' : 'Game over' }}</h2>
-      @if (state.score; as score) {
-        <p class="score">
-          Gems {{ score.gemsCollected }} · Turns {{ score.turns }} · {{ score.elapsedSeconds }} s
-        </p>
-      }
-      <div class="end-actions">
-        <button type="button" (click)="store.restart()">Restart</button>
-        <button type="button" (click)="newGame()">New game</button>
-      </div>
-    </div>
-  }
 } @else {
   <p class="status-message">
     {{ errors.message() ? 'There is no game to show.' : 'Loading the game…' }}

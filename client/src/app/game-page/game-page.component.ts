@@ -4,6 +4,7 @@ import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
 import { HudComponent } from '../hud/hud.component';
 import { HeadingService } from '../maze-view/heading.service';
+import { GameEndComponent } from '../story/game-end.component';
 import { MazeViewComponent } from '../maze-view/maze-view.component';
 import { Direction } from '../models';
 import { ViewSettingsService } from '../theme/view-settings.service';
@@ -13,12 +14,12 @@ import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
  * The game screen. This is the "container" component: it is the only place that knows the store,
  * and it passes plain data down to the maze view and the HUD, which only draw what they are given.
  *
- * It turns key presses and button clicks into store.move(direction) and shows the end screen
- * from the status the server sent. It holds no game rules: it never decides that a move is legal,
+ * It turns key presses and button clicks into store.move(direction) and shows the end panel
+ * (GameEndComponent) from the status the server sent. It holds no game rules: it never decides that a move is legal,
  * that a life was lost or that the game was won.
  */
 @Component({
-  imports: [MazeViewComponent, ViewToggleComponent, HudComponent],
+  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, GameEndComponent],
   selector: 'app-game-page',
   styleUrl: './game-page.component.css',
   templateUrl: './game-page.component.html',
@@ -77,7 +78,7 @@ export class GamePageComponent {
     this.store.move(direction);
   }
 
-  /** Leaves the finished game and returns to the start screen. */
+  /** Returns to the start page; used when there is no game to show. */
   newGame(): void {
     this.router.navigate(['/']);
   }
