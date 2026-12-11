@@ -17,7 +17,6 @@ const VERDIGRIS = 1;
 const TERRACOTTA = 2;
 const SEA = 3;
 const MOON = 4;
-const ROPE = 5;
 const FIRE = 6;
 const OPAL_RED = 7;
 
@@ -291,104 +290,6 @@ export function drawBrazier(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: 
   ctx.fill();
 }
 
-/** Split logs stacked for the beacon fire: round ends showing, a few lying across. */
-export function drawFirewood(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: number, foot: number, size: number,
-                             seed: number): void {
-  const bark = mix(acc(p, ROPE), p.wallMortar, 0.45);
-  const wood = mix(acc(p, ROPE), p.parchment, 0.35);
-  const r = size * 0.075;
-  const rows = [5, 4, 3, 2];
-  rows.forEach((n, row) => {
-    for (let i = 0; i < n; i++) {
-      const lx = cx + (i - (n - 1) / 2) * r * 2.05 + (cellNoise(seed, row * 7 + i, 44) - 0.5) * r * 0.3;
-      const ly = foot - r - row * r * 1.75;
-      ctx.fillStyle = bark;
-      ctx.beginPath();
-      ctx.arc(lx, ly, r, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = wood;
-      ctx.beginPath();
-      ctx.arc(lx, ly, r * 0.75, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = alpha(bark, 0.7); // growth rings
-      ctx.lineWidth = Math.max(0.6, r * 0.12);
-      ctx.beginPath();
-      ctx.arc(lx, ly, r * 0.4, 0, TAU);
-      ctx.stroke();
-    }
-  });
-  ctx.strokeStyle = bark; // two logs leaning on the stack
-  ctx.lineWidth = r * 1.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - size * 0.4, foot - r);
-  ctx.lineTo(cx - size * 0.2, foot - size * 0.45);
-  ctx.moveTo(cx + size * 0.42, foot - r * 0.8);
-  ctx.lineTo(cx + size * 0.3, foot - size * 0.38);
-  ctx.stroke();
-  ctx.lineCap = 'butt';
-}
-
-/** A wooden hoist: an A-frame with a pulley wheel, the rope down to a basket of fuel. */
-export function drawHoist(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: number, foot: number, size: number): void {
-  const wood = mix(acc(p, ROPE), p.wallMortar, 0.35);
-  ctx.strokeStyle = wood;
-  ctx.lineWidth = Math.max(2, size * 0.05);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - size * 0.35, foot);
-  ctx.lineTo(cx, foot - size * 0.95);
-  ctx.lineTo(cx + size * 0.35, foot);
-  ctx.moveTo(cx - size * 0.2, foot - size * 0.42);
-  ctx.lineTo(cx + size * 0.2, foot - size * 0.42);
-  ctx.moveTo(cx, foot - size * 0.95);
-  ctx.lineTo(cx + size * 0.3, foot - size * 0.95); // the arm
-  ctx.stroke();
-  ctx.lineCap = 'butt';
-  const wx = cx + size * 0.3;
-  const wy = foot - size * 0.9;
-  ctx.fillStyle = acc(p, BRONZE); // pulley wheel
-  ctx.beginPath();
-  ctx.arc(wx, wy, size * 0.07, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = p.wallMortar;
-  ctx.beginPath();
-  ctx.arc(wx, wy, size * 0.025, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = acc(p, ROPE); // rope down to the basket, and its other end tied off
-  ctx.lineWidth = Math.max(1, size * 0.015);
-  ctx.beginPath();
-  ctx.moveTo(wx + size * 0.07, wy);
-  ctx.lineTo(wx + size * 0.07, foot - size * 0.32);
-  ctx.moveTo(wx - size * 0.07, wy);
-  ctx.lineTo(cx - size * 0.18, foot - size * 0.42);
-  ctx.stroke();
-  const bx = wx + size * 0.07;
-  const by = foot - size * 0.32;
-  ctx.fillStyle = mix(acc(p, ROPE), p.parchment, 0.2); // wicker basket with logs in it
-  ctx.beginPath();
-  ctx.moveTo(bx - size * 0.13, by);
-  ctx.lineTo(bx + size * 0.13, by);
-  ctx.lineTo(bx + size * 0.1, by + size * 0.18);
-  ctx.lineTo(bx - size * 0.1, by + size * 0.18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = alpha(p.wallMortar, 0.5);
-  ctx.lineWidth = Math.max(0.6, size * 0.008);
-  for (let k = 1; k < 4; k++) {
-    ctx.beginPath();
-    ctx.moveTo(bx - size * 0.12, by + k * size * 0.045);
-    ctx.lineTo(bx + size * 0.12, by + k * size * 0.045);
-    ctx.stroke();
-  }
-  ctx.fillStyle = mix(acc(p, ROPE), p.wallMortar, 0.5);
-  for (let k = 0; k < 3; k++) {
-    ctx.beginPath();
-    ctx.arc(bx - size * 0.06 + k * size * 0.06, by - size * 0.01, size * 0.03, 0, TAU);
-    ctx.fill();
-  }
-}
-
 /**
  * A bronze Triton on a stone plinth, green with age: a man's body above a
  * coiling fish tail, blowing a conch shell held up in one hand.
@@ -459,77 +360,6 @@ export function drawTriton(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: n
   ctx.lineTo(cx + size * 0.12, base - size * 0.7);
   ctx.closePath();
   ctx.fill();
-}
-
-/** A coil of heavy rope, an anchor leaning on the wall and a stone mooring post. */
-export function drawRopes(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: number, foot: number, size: number): void {
-  const iron = mix(p.wallMortar, acc(p, SEA), 0.25);
-  ctx.strokeStyle = iron; // the anchor, leaning
-  ctx.lineWidth = Math.max(2, size * 0.04);
-  ctx.save();
-  ctx.translate(cx - size * 0.2, foot - size * 0.05);
-  ctx.rotate(-0.25);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, -size * 0.7);
-  ctx.moveTo(-size * 0.12, -size * 0.58);
-  ctx.lineTo(size * 0.12, -size * 0.58);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, -size * 0.12, size * 0.16, 0.1 * Math.PI, 0.9 * Math.PI);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, -size * 0.74, size * 0.04, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle = mix(p.wallTop, p.wallFace, 0.3); // mooring post
-  ctx.fillRect(cx + size * 0.18, foot - size * 0.36, size * 0.14, size * 0.36);
-  ctx.beginPath();
-  ctx.ellipse(cx + size * 0.25, foot - size * 0.36, size * 0.1, size * 0.04, 0, 0, TAU);
-  ctx.fill();
-  const rope = acc(p, ROPE); // the coil: stacked ellipses
-  for (let k = 0; k < 4; k++) {
-    ctx.strokeStyle = k % 2 ? rope : mix(rope, p.wallMortar, 0.25);
-    ctx.lineWidth = Math.max(1.5, size * 0.035);
-    ctx.beginPath();
-    ctx.ellipse(cx + size * 0.02, foot - size * (0.05 + k * 0.035), size * (0.2 - k * 0.025), size * 0.07, 0, 0, TAU);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = rope; // and up round the post
-  ctx.beginPath();
-  ctx.moveTo(cx + size * 0.15, foot - size * 0.15);
-  ctx.quadraticCurveTo(cx + size * 0.2, foot - size * 0.3, cx + size * 0.25, foot - size * 0.28);
-  ctx.stroke();
-}
-
-/** A flight of stone steps climbing to nowhere, broken off at the top. */
-export function drawStairs(ctx: CanvasRenderingContext2D, p: ThemePalette, cx: number, foot: number, size: number,
-                           seed: number): void {
-  const steps = 6;
-  const sw = size * 0.6;
-  const rise = size * 0.13;
-  for (let k = 0; k < steps; k++) {
-    const y = foot - (k + 1) * rise;
-    const x = cx - sw / 2 + k * size * 0.025;
-    const brokenBy = k === steps - 1 ? cellNoise(seed, 0, 46) * 0.4 : 0;
-    ctx.fillStyle = mix(p.wallFace, p.wallTop, 0.25);
-    ctx.fillRect(x, y, sw * (1 - brokenBy), rise); // riser
-    ctx.fillStyle = mix(p.wallTop, p.wallLight, 0.15);
-    ctx.fillRect(x, y - rise * 0.25, sw * (1 - brokenBy), rise * 0.25); // tread
-  }
-  ctx.fillStyle = p.wallFace; // the side wall of the flight, jagged where it broke
-  ctx.beginPath();
-  ctx.moveTo(cx + sw / 2 + steps * size * 0.025, foot);
-  ctx.lineTo(cx + sw / 2 + steps * size * 0.025, foot - steps * rise);
-  ctx.lineTo(cx + sw / 2 + size * 0.05, foot - steps * rise + rise * 0.4);
-  ctx.lineTo(cx + sw / 2 + size * 0.1, foot - steps * rise * 0.7);
-  ctx.lineTo(cx + sw / 2, foot - steps * rise * 0.55);
-  ctx.lineTo(cx + sw / 2, foot);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = p.wallTop; // fallen blocks at the foot
-  ctx.fillRect(cx - size * 0.42, foot - size * 0.08, size * 0.12, size * 0.08);
-  ctx.fillRect(cx + size * 0.35, foot - size * 0.06, size * 0.1, size * 0.06);
 }
 
 /** The well (TH14): an open trapdoor, its hatch thrown back, a ladder going down into black. */

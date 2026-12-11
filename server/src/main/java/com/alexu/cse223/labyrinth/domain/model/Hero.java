@@ -6,7 +6,6 @@ import java.util.Objects;
 public class Hero {
     public static final int START_LIVES = 3;
     public static final int MAX_LIVES = 5;
-    public static final int VISION_RADIUS = 3;
 
     private Position position;
     private int lives = START_LIVES;
@@ -27,9 +26,6 @@ public class Hero {
 
     /** @return true while at least one life remains */
     public boolean isAlive() { return lives > 0; }
-
-    /** @return vision radius */
-    public int visionRadius() { return VISION_RADIUS; }
 
     /** Removes one life; does nothing below zero. */
     public void loseLife() { if (lives > 0) lives--; }
