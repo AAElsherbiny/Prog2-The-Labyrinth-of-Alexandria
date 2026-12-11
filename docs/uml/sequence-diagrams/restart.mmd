@@ -1,0 +1,77 @@
+%% Sequence diagram: restart a game (same id, maze, level, player and seed)
+%% R/C/S numbers refer to DECISIONS.md.
+sequenceDiagram
+    autonumber
+
+    box rgb(230,240,255) Client: Angular
+        actor Player
+        participant Panel as FinishPanelComponent
+        participant Page as GamePageComponent
+        participant Store as GameStore
+        participant Api as GameApiService<br/>«Facade, client side»
+    end
+    box rgb(255,240,220) Server: api and facade
+        participant Ctrl as GameController
+        participant Facade as GameFacadeImpl<br/>«Facade»
+        participant Cat as MazeCatalog
+        participant Lvl as LevelRegistry
+    end
+    box rgb(225,245,225) Server: domain
+        participant Builder as GameSessionBuilder<br/>«Builder»
+    end
+    box rgb(245,230,245) Server: adapter and repository
+        participant Repo as GameRepository<br/>(GameRegistry «Singleton»)
+        participant Asm as GameStateAssembler<br/>«Adapter»
+    end
+
+    Note over Player,Asm: Before: the game ended (WON or LOST) and the end panel shows its score
+
+    Player->>Panel: presses Restart
+    activate Panel
+    Note right of Panel: Story mode: "Try again" after a lost chapter<br/>makes the same call (ST4)
+    Panel->>Page: restart
+    activate Page
+    Page->>Store: restart()
+    activate Store
+    Store->>Api: restart(gameId)
+    activate Api
+    Api->>Ctrl: POST /api/games/{id}/restart
+    activate Ctrl
+    Ctrl->>Facade: restart(id)
+    activate Facade
+    Facade->>Repo: find(id)
+    Repo-->>Facade: old LiveGame (unknown id: 404)
+    Note over Facade: synchronized (old) (C2)
+    Facade->>Cat: load(old.mazeId())
+    Cat-->>Facade: Maze
+    Facade->>Lvl: get(old.session().getLevel())
+    Lvl-->>Facade: LevelDefinition
+
+    Note over Facade,Builder: createGame(same gameId, mazeId, playerName, maze, level,<br/>old.session().getSeed()): the same steps as in "start a game"
+    Facade->>Builder: new GameSessionBuilder(enemyFactory)...seed(old seed).build()
+    activate Builder
+    Builder->>Builder: same seed, so the same enemy positions<br/>and the same draws as the first time (R9)
+    Builder-->>Facade: new GameSession (turn 0, 3 lives, no gems, nothing explored)
+    deactivate Builder
+    Facade->>Facade: new EventBus, the three observers, GemSpawner,<br/>TurnEngine, new LiveGame (C7)
+
+    Facade->>Repo: save(fresh)
+    Note right of Repo: Same id, so it replaces the old LiveGame in<br/>GameRegistry. The old one is dropped
+    Facade->>Asm: toDto(fresh)
+    Asm-->>Facade: GameStateDto (status RUNNING, score null)
+    Facade-->>Ctrl: GameStateDto
+    deactivate Facade
+    Ctrl-->>Api: 200 OK, GameStateDto
+    deactivate Ctrl
+    Api-->>Store: GameStateDto
+    deactivate Api
+    Store->>Store: state.set(dto)
+    Store->>Api: hud(gameId), GET /api/games/{id}/hud
+    Api-->>Store: HudDto (3 lives, turn 0, 0 gems)
+    Store->>Store: hud.set(hud)
+    Store-->>Page: signals changed
+    deactivate Store
+    Page->>Panel: status RUNNING, so the end panel closes
+    deactivate Panel
+    Note right of Page: The URL /game/{id} stays valid (C1)
+    deactivate Page

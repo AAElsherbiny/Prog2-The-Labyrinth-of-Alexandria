@@ -1,0 +1,83 @@
+%% Sequence diagram: a rejected move (400 wall, 404 unknown game, 409 finished game)
+%% S/K/A numbers refer to DECISIONS.md.
+sequenceDiagram
+    autonumber
+
+    box rgb(230,240,255) Client: Angular
+        actor Player
+        participant Page as GamePageComponent
+        participant Store as GameStore
+        participant Api as GameApiService<br/>«Facade, client side»
+        participant Intc as errorInterceptor
+        participant Err as ErrorService
+    end
+    box rgb(255,240,220) Server: api and facade
+        participant Ctrl as GameController
+        participant Adv as GlobalExceptionHandler
+        participant Facade as GameFacadeImpl<br/>«Facade»
+        participant Repo as GameRepository<br/>(GameRegistry «Singleton»)
+    end
+    box rgb(225,245,225) Server: domain
+        participant Engine as TurnEngine
+    end
+
+    Note over Player,Engine: Before: game RUNNING, a wall is right of the hero
+
+    Player->>Page: presses Right arrow
+    activate Page
+    Page->>Err: clear() (S6)
+    Note right of Page: Story mode: three knocks on a secret's wall are<br/>caught by SecretService.intercept and never sent (EG2)
+    Page->>Store: move(RIGHT)
+    activate Store
+    Store->>Api: move(gameId, RIGHT)
+    activate Api
+    Api->>Intc: POST /api/games/{id}/moves {"direction":"RIGHT"}
+    activate Intc
+    Intc->>Ctrl: request
+    activate Ctrl
+    Ctrl->>Facade: move(id, RIGHT)
+    activate Facade
+    Facade->>Repo: find(id)
+
+    alt unknown game id
+        Repo-->>Facade: Optional.empty()
+        Facade-->>Ctrl: throws GameNotFoundException
+    else game known
+        Repo-->>Facade: Optional of LiveGame
+        Note over Facade: synchronized (liveGame) (C2)
+        alt game already WON or LOST
+            Facade-->>Ctrl: throws GameFinishedException
+            Note right of Facade: Only from curl or a second tab: the client stops<br/>sending once the server reported the end (S5 change)
+        else game running
+            Facade->>Engine: playTurn(session, RIGHT)
+            activate Engine
+            Engine->>Engine: maze.isWalkable(target) is false
+            Engine-->>Facade: throws IllegalMoveException
+            deactivate Engine
+            Note right of Engine: Thrown before anything changes: no turn used,<br/>no event published (R15)
+            Facade-->>Ctrl: exception passes through, the lock is released
+        end
+    end
+    deactivate Facade
+
+    Ctrl->>Adv: exception reaches the @RestControllerAdvice
+    activate Adv
+    Adv->>Adv: maps it: IllegalMoveException 400,<br/>GameNotFoundException 404, GameFinishedException 409 (A5)
+    Adv-->>Ctrl: ErrorDto {timestamp, status, error, message, path}
+    deactivate Adv
+    Ctrl-->>Intc: 400 / 404 / 409 with ErrorDto as JSON, no stack trace
+    deactivate Ctrl
+
+    Intc->>Err: show(errorDto.message) (K3)
+    Note right of Intc: Body not an ErrorDto (server down, proxy error):<br/>a fixed "server not reachable" text instead
+    Intc-->>Api: re-throws the HttpErrorResponse
+    deactivate Intc
+    Api-->>Store: error
+    deactivate Api
+    Store->>Store: state and hud stay as they were
+    Store-->>Page: no signal change
+    deactivate Store
+    Err-->>Page: message signal changed
+    Page->>Page: shows the .error-banner with the server's message
+    Note right of Page: It clears on the next move (S6). The client did not<br/>decide the move was illegal: the server did (D8)
+    deactivate Page
