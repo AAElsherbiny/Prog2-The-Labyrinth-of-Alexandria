@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin, timer } from 'rxjs';
+import { AchievementService } from '../achievements/achievement.service';
+import { AchievementsListComponent } from '../achievements/achievements-list.component';
 import { ErrorService } from '../error.service';
 import { IntroComponent } from '../intro/intro.component';
 import { IntroService } from '../intro/intro.service';
@@ -18,7 +20,7 @@ import { StoryService } from '../story/story.service';
  */
 @Component({
   selector: 'app-home',
-  imports: [IntroComponent, ChapterCardComponent],
+  imports: [IntroComponent, ChapterCardComponent, AchievementsListComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +29,9 @@ export class HomeComponent {
   protected readonly intro = inject(IntroService);
   protected readonly errors = inject(ErrorService);
   protected readonly story = inject(StoryService);
+  protected readonly achievements = inject(AchievementService);
+  /** True while the achievements list is open. */
+  protected readonly showAchievements = signal(false);
   private readonly launcher = inject(StoryLauncher);
   private readonly router = inject(Router);
 

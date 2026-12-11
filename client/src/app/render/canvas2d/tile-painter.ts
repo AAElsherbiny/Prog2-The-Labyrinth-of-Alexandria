@@ -1,3 +1,4 @@
+import type { Secret } from '../secret';
 import { ThemePalette } from '../../theme/theme';
 import { Scene, SceneCell } from '../scene';
 
@@ -121,4 +122,15 @@ export interface TilePainter {
    * @returns it, or null when there is none for this scene
    */
   landmark?(scene: Scene): Landmark2D | null;
+
+  /**
+   * Draws this theme's story-mode secret (EG1 to EG3) over its cell, after the
+   * cell itself. Only the library (odd book), catacombs (cartouche) and sunken
+   * city (coins) have one.
+   *
+   * @param secret the secret, with whether it has been found
+   * @param cell its cell
+   */
+  secret?(ctx: CanvasRenderingContext2D, secret: Secret, cell: SceneCell, px: number, py: number, t: number,
+          scene: Scene): void;
 }

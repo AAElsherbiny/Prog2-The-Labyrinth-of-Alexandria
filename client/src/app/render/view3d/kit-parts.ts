@@ -1,3 +1,4 @@
+import { openSide } from '../open-side';
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, DoubleSide, Group, Material, Mesh,
   MeshBasicMaterial, NormalBlending, Object3D, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial,
@@ -5,7 +6,7 @@ import {
 } from 'three';
 import { ThemePalette } from '../../theme/theme';
 import { alpha } from '../color';
-import { Scene, SceneCell, cellAt, cellNoise } from '../scene';
+import { Scene, SceneCell, cellNoise } from '../scene';
 import { Piece, WALL_H } from './kit';
 import { glowTexture } from './textures';
 
@@ -342,19 +343,6 @@ export function alcoveWalls(depth: number, sides: number): WallBox[] {
  * @returns the yaw in radians; 0 if no neighbour is known to be open
  */
 export function towardsOpen(cell: SceneCell, scene: Scene): number {
-  const options: [number, number, number][] = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
-  const entrance = scene.cells.find((c) => c?.type === 'ENTRANCE');
-  let best: [number, number, number] | null = null;
-  let nearest = Infinity;
-  for (const option of options) {
-    const [dx, dy] = option;
-    const n = cellAt(scene, cell.x + dx, cell.y + dy);
-    if (n === null || n.type === 'WALL') continue;
-    const d = entrance ? (n.x - entrance.x) ** 2 + (n.y - entrance.y) ** 2 : 0;
-    if (d < nearest) {
-      nearest = d;
-      best = option;
-    }
-  }
-  return best ? best[2] : 0;
+  const side = openSide(cell, scene);
+  return side ? Math.atan2(side[0], side[1]) : 0; // south 0, east π/2, north π, west -π/2
 }

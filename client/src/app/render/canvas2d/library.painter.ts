@@ -1,5 +1,6 @@
 import { ThemePalette } from '../../theme/theme';
 import { alpha, mix } from '../color';
+import { Secret } from '../secret';
 import { Scene, SceneCell, cellNoise, isWall } from '../scene';
 import { glow } from './glow';
 import {
@@ -8,6 +9,7 @@ import {
 import { contactShadows } from './shading';
 import { FURNITURE, TilePainter, WallDecoration, WallStyle } from './tile-painter';
 import { drawVortex } from './vortex';
+import { drawOddBook } from './secret-art';
 
 /** How the wall cell is split in the 3/4 view: the top, then the front face. */
 const FACE = 0.42;
@@ -56,6 +58,11 @@ export function carpetLook(x: number, y: number): { edges: CarpetEdges; holes: n
  */
 export class LibraryPainter implements TilePainter {
   constructor(readonly palette: ThemePalette) {}
+
+  /** The odd book on the secret shelf (EG1), on the shelf's face. */
+  secret(ctx: CanvasRenderingContext2D, secret: Secret, _cell: SceneCell, px: number, py: number, t: number): void {
+    drawOddBook(ctx, px, py + t * (1 - FACE), t, t * FACE, secret.found);
+  }
 
   wallStyle(cell: SceneCell): WallStyle {
     const n = cellNoise(cell.x, cell.y, 71);

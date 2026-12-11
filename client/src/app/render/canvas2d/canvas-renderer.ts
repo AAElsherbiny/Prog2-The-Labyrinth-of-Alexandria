@@ -170,7 +170,8 @@ export class CanvasRenderer implements BoardRenderer {
    * Lit or not does not matter here: the darkness layer handles that per frame.
    */
   private paintTerrainIfChanged(scene: Scene): void {
-    const key = `${this.tile}|${scene.width}x${scene.height}|`
+    const s = scene.secret;
+    const key = `${this.tile}|${scene.width}x${scene.height}|${s ? `${s.kind}${s.x},${s.y}${s.found}` : ''}|`
       + scene.cells.map((c) => (c ? c.type[0] + c.type[1] : '..')).join('');
     if (key === this.terrainKey) {
       return;
@@ -199,6 +200,9 @@ export class CanvasRenderer implements BoardRenderer {
         case 'ENTRANCE': this.painter.entrance(ctx, cell, px, py, t, scene); break;
         case 'EXIT': this.painter.exit(ctx, cell, px, py, t, scene); break;
         default: this.painter.floor(ctx, cell, px, py, t, scene);
+      }
+      if (s && s.x === cell.x && s.y === cell.y) {
+        this.painter.secret?.(ctx, s, cell, px, py, t, scene);
       }
     }
   }

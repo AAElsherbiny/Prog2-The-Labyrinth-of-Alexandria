@@ -73,6 +73,15 @@ describe('StoryService (ST1 to ST7)', () => {
     expect(story.totals()).toEqual({ gemsCollected: 3, turns: 30, livesRemaining: 6, elapsedSeconds: 180 });
   });
 
+  it('counts lives lost in the whole story (EG6), from zero at each new story', () => {
+    story.begin('Hypatia');
+    story.recordLifeLost();
+    story.recordLifeLost();
+    expect(story.progress()!.livesLost).toBe(2);
+    story.begin('Hypatia');
+    expect(story.progress()!.livesLost).toBe(0);
+  });
+
   it('survives a reload of the page (sessionStorage, S7)', () => {
     story.begin('Hypatia');
     story.attach('g1');
@@ -81,5 +90,15 @@ describe('StoryService (ST1 to ST7)', () => {
     expect(again.owns('g1')).toBe(true);
     again.quit();
     expect(sessionStorage.getItem('labyrinth.story')).toBeNull();
+  });
+});
+
+describe('storyBadges (EG6)', () => {
+  it('gives Untouched for no life lost, Off by one for one life left at the end', async () => {
+    const { storyBadges } = await import('./game-end.component');
+    expect(storyBadges(0, 3)).toEqual(['untouched']);
+    expect(storyBadges(2, 1)).toEqual(['off-by-one']);
+    expect(storyBadges(0, 1)).toEqual(['untouched', 'off-by-one']);
+    expect(storyBadges(1, 2)).toEqual([]);
   });
 });

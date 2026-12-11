@@ -10,6 +10,8 @@
     @if (store.hud(); as hud) {
       <app-hud [hud]="hud" />
     }
+    <!-- Story mode's secrets (EG1 to EG3): knock messages and the secret cards -->
+    <app-secrets [state]="state" />
     <!-- The end panel: the client never decides who won, it shows the status the server sent -->
     <app-game-end [state]="state" (restart)="store.restart()" />
   </div>

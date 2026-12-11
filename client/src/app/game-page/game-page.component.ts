@@ -1,5 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SecretService } from '../achievements/secret.service';
+import { SecretsComponent } from '../achievements/secrets.component';
 import { ErrorService } from '../error.service';
 import { GameStore } from '../game-store';
 import { HudComponent } from '../hud/hud.component';
@@ -19,7 +21,7 @@ import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
  * that a life was lost or that the game was won.
  */
 @Component({
-  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, GameEndComponent],
+  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, SecretsComponent, GameEndComponent],
   selector: 'app-game-page',
   styleUrl: './game-page.component.css',
   templateUrl: './game-page.component.html',
@@ -33,6 +35,8 @@ export class GamePageComponent {
   protected readonly view = inject(ViewSettingsService);
   /** Where the 3D camera looks; reads the arrows relative to it (TH17). */
   private readonly heading = inject(HeadingService);
+  /** Story mode's secrets (EG2): knocks on a secret wall are not sent to the server. */
+  private readonly secrets = inject(SecretService);
   private router = inject(Router);
 
   /** Which key means which direction. Keys are lower-case so "D" with Caps Lock works too. */
@@ -74,6 +78,7 @@ export class GamePageComponent {
   move(pressed: Direction): void {
     const direction = this.view.mode() === '3d' ? this.heading.fromKey(pressed) : pressed;
     if (direction === null) return; // a turn: no request, no game turn used
+    if (this.secrets.intercept(direction)) return; // a knock on a secret wall, or a secret card is open
     this.errors.clear();
     this.store.move(direction);
   }

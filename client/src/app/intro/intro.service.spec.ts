@@ -4,17 +4,23 @@ import { IntroService } from './intro.service';
 
 describe('IntroService (TH13)', () => {
   beforeEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
     TestBed.resetTestingModule();
   });
 
-  it('plays on the first visit only', () => {
+  it('shows once per tab (sessionStorage), not again after it was seen', () => {
     const intro = TestBed.inject(IntroService);
     expect(intro.playing()).toBe(true);
     intro.done();
     expect(intro.playing()).toBe(false);
     TestBed.resetTestingModule();
     expect(TestBed.inject(IntroService).playing()).toBe(false);
+  });
+
+  it('ignores the old first-visit-only flag in localStorage', () => {
+    localStorage.setItem('labyrinth.introSeen', '1');
+    expect(TestBed.inject(IntroService).playing()).toBe(true);
+    localStorage.clear();
   });
 
   it('can be watched again', () => {

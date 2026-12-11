@@ -415,6 +415,14 @@ export class ThirdPersonRenderer implements BoardRenderer {
     }
     this.exitLights.forEach((l, i) => { if (i >= exits) l.intensity = 0; });
 
+    // Story mode's secret (EG1 to EG3), once its cell has been seen.
+    const secret = scene.secret;
+    const secretCell = secret ? cellAt(scene, secret.x, secret.y) : null;
+    if (secret && secretCell && this.kit.secret) {
+      const piece = this.kit.secret(secret, secretCell, scene);
+      if (piece) this.place(piece, secretCell);
+    }
+
     // Real light only for the lamps nearest the hero; the others just glow.
     this.lamps.sort((a, b) =>
       a.position.distanceToSquared(this.heroRig.position) - b.position.distanceToSquared(this.heroRig.position));

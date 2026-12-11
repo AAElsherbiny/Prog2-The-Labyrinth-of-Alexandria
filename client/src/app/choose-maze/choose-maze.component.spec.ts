@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_PORT, GamePort } from '../game-port';
 import { ChooseMazeComponent } from './choose-maze.component';
@@ -22,6 +22,7 @@ describe('ChooseMazeComponent (NM1, S1 to S3, S12)', () => {
       mazes: () => of([{ id: 'entrance-hall', name: 'Entrance Hall', width: 16, height: 12 }]),
       levels: () => of(['EASY', 'HARD', 'MEDIUM']),
       start: vi.fn(() => of('g-1')),
+      events: () => NEVER,
       ...p,
     };
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: GAME_PORT, useValue: port }] });

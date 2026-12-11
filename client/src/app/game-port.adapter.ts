@@ -22,6 +22,8 @@ export function gamePortAdapter(): GamePort {
   return {
     mazes: () => api.mazes(),
     levels: () => api.levels(),
+    // Story mode counts the lives lost from these (EG6)
+    events: () => store.events$,
     start: (request) =>
       new Observable<string>((out) => {
         // The store calls back once it holds the new game, with that game's id.

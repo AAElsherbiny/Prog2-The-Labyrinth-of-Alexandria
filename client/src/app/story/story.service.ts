@@ -11,6 +11,8 @@ export interface StoryProgress {
   gameId: string | null;
   /** The score the server sent for each chapter won, by chapter (ST5). */
   scores: (ScoreDto | null)[];
+  /** Lives lost in the whole story so far, counted from the server's LifeLost events (EG6). */
+  livesLost: number;
 }
 
 const KEY = 'labyrinth.story';
@@ -52,7 +54,7 @@ export class StoryService {
     if (!name) {
       throw new Error('A story needs a player name');
     }
-    this.save({ playerName: name, index: 0, gameId: null, scores: CHAPTERS.map(() => null) });
+    this.save({ playerName: name, index: 0, gameId: null, scores: CHAPTERS.map(() => null), livesLost: 0 });
   }
 
   /**
@@ -145,6 +147,17 @@ export class StoryService {
     };
   }
 
+  /**
+   * Counts a life lost in the current chapter's game (EG6). Call it for each
+   * LifeLost event the server sends for that game.
+   *
+   * @throws Error if there is no story
+   */
+  recordLifeLost(): void {
+    const p = this.require();
+    this.save({ ...p, livesLost: p.livesLost + 1 });
+  }
+
   /** Leaves the story (the player chose "choose a maze" or gave up). */
   quit(): void {
     this.save(null);
@@ -175,7 +188,7 @@ function load(): StoryProgress | null {
     const p = JSON.parse(globalThis.sessionStorage?.getItem(KEY) ?? 'null') as StoryProgress | null;
     const ok = !!p && typeof p.playerName === 'string' && Number.isInteger(p.index) && p.index >= 0
       && p.index < CHAPTERS.length && Array.isArray(p.scores) && p.scores.length === CHAPTERS.length;
-    return ok ? p : null;
+    return ok ? { ...p, livesLost: Number.isInteger(p.livesLost) ? p.livesLost : 0 } : null;
   } catch {
     return null;
   }

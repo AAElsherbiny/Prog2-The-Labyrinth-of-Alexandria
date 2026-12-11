@@ -10,6 +10,8 @@ import { sliceOf } from '../../canvas2d/catacombs.painter';
 import { WallStyle } from '../../canvas2d/tile-painter';
 import { Scene, SceneCell, cellNoise } from '../../scene';
 import { Piece, ThemeKit3D, WALL_H } from '../kit';
+import { Secret } from '../../secret';
+import { SecretParts } from '../secret-parts';
 import { KitParts } from '../kit-parts';
 import { floorTexture, pictureWallTexture, wallSideTexture, wallTopTexture } from '../textures';
 
@@ -29,6 +31,8 @@ const ALCOVE_FILL = 1.25;
  */
 export class CatacombsKit implements ThemeKit3D {
   private readonly parts: KitParts;
+  /** Story mode's secret in this theme (EG1 to EG3). */
+  private readonly secretParts: SecretParts;
   readonly floor: Material;
   private readonly walls = new Map<WallStyle, Material[]>();
   private readonly seeThrough = new Map<WallStyle, Material[]>();
@@ -75,6 +79,7 @@ export class CatacombsKit implements ThemeKit3D {
   constructor(palette: ThemePalette) {
     const p = palette;
     const k = this.parts = new KitParts(p);
+    this.secretParts = new SecretParts(k, p);
     shadeFacets(this.geo.gem, p);
     Object.values(this.geo).forEach((g) => k.keep(g));
     const standard = (opts: ConstructorParameters<typeof MeshStandardMaterial>[0]) =>
@@ -148,7 +153,12 @@ export class CatacombsKit implements ThemeKit3D {
     const s = WALL_H / FURNITURE_TOP;
     piece.scale.set(s * ALCOVE_FILL, s, s * ALCOVE_FILL); // a little broader, to fill the alcove
     const stone = this.wallMaterials('stone', seeThrough);
-    return { object: this.parts.backed(piece, cell, scene, stone, 0.3, 0.1, ALCOVE_SIDE) };
+    const alcove = this.parts.backed(piece, cell, scene, stone, 0.3, 0.1, ALCOVE_SIDE);
+    const secret = scene.secret;
+    if (secret?.kind === 'plinth' && secret.x === cell.x && secret.y === cell.y) {
+      alcove.rotation.y = 0; // the statue with the names faces south, where its cartouche is seen in 2D too (EG2)
+    }
+    return { object: alcove };
   }
 
   well(): Piece {
@@ -195,6 +205,10 @@ export class CatacombsKit implements ThemeKit3D {
     halo.scale.set(0.6, 0.6, 1);
     g.add(stone, halo);
     return g;
+  }
+
+  secret(secret: Secret, cell: SceneCell, scene: Scene): Piece | null {
+    return this.secretParts.cartouche(secret.found);
   }
 
   dispose(): void {

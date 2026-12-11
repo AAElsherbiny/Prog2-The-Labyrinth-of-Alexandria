@@ -47,6 +47,9 @@ h2 { margin: 2px 0 4px; font-family: var(--font-display, Cinzel, serif); font-we
 .breakdown thead th { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); font-weight: normal; }
 .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.badges { list-style: none; margin: 0 0 12px; padding: 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.badges li { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border: 1px solid var(--brass);
+             border-radius: 999px; font-family: var(--font-display, Cinzel, serif); font-size: 14px; color: var(--brass-bright); }
 /* The story's last panel holds the breakdown too: tighter, so it fits over the maze. */
 .finale { padding: 14px 20px 16px; }
 .finale .crest { display: none; }

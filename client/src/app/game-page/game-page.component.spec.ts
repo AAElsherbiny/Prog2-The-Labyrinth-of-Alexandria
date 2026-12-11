@@ -11,7 +11,7 @@ import { BoardRenderer } from '../render/board-renderer';
 import { ViewSettingsService } from '../theme/view-settings.service';
 import { HUD, STATE } from '../testing/fixtures';
 import { GamePageComponent } from './game-page.component';
-import { Subject, of } from 'rxjs';
+import { NEVER, Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 
 describe('GamePageComponent', () => {
@@ -46,7 +46,7 @@ describe('GamePageComponent', () => {
   };
   const createRenderer = vi.fn(async () => renderer);
 
-  const port: GamePort = { mazes: () => of([]), levels: () => of([]), start: () => of('next') };
+  const port: GamePort = { mazes: () => of([]), levels: () => of([]), start: () => of('next'), events: () => NEVER };
 
   /** Creates the page. `routeId` is the :id in the URL (null = no id). */
   async function create(routeId: string | null = 'abc') {

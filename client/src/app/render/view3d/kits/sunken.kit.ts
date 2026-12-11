@@ -11,6 +11,8 @@ import { WallStyle } from '../../canvas2d/tile-painter';
 import { Scene, SceneCell, cellAt, cellNoise } from '../../scene';
 import { shipwreckOf } from '../../shipwreck';
 import { Piece, ThemeKit3D, WALL_H } from '../kit';
+import { Secret } from '../../secret';
+import { SecretParts } from '../secret-parts';
 import { KitParts, towardsOpen } from '../kit-parts';
 
 /**
@@ -23,6 +25,8 @@ import { KitParts, towardsOpen } from '../kit-parts';
  */
 export class SunkenKit implements ThemeKit3D {
   private readonly parts: KitParts;
+  /** Story mode's secret in this theme (EG1 to EG3). */
+  private readonly secretParts: SecretParts;
   readonly floor: Material;
   private readonly walls = new Map<WallStyle, Material[]>();
   private readonly seeThrough = new Map<WallStyle, Material[]>();
@@ -70,6 +74,7 @@ export class SunkenKit implements ThemeKit3D {
   constructor(private readonly palette: ThemePalette) {
     const p = palette;
     const k = this.parts = new KitParts(p);
+    this.secretParts = new SecretParts(k, p);
     Object.values(this.geo).forEach((g) => k.keep(g));
     const standard = (opts: ConstructorParameters<typeof MeshStandardMaterial>[0]) =>
       k.keep(new MeshStandardMaterial({ roughness: 0.9, ...opts }));
@@ -268,6 +273,10 @@ export class SunkenKit implements ThemeKit3D {
     halo.scale.set(0.8, 0.8, 1);
     g.add(lower, upper, pearl, halo);
     return g;
+  }
+
+  secret(secret: Secret, cell: SceneCell, scene: Scene): Piece | null {
+    return this.secretParts.coins(secret.found);
   }
 
   dispose(): void {

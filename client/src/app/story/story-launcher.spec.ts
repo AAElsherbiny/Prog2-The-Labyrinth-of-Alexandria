@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { NEVER, firstValueFrom, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_PORT, GamePort } from '../game-port';
 import { ViewSettingsService } from '../theme/view-settings.service';
@@ -16,6 +16,7 @@ describe('StoryLauncher (ST2)', () => {
       mazes: () => of([{ id: 'm1', name: 'One', width: 16, height: 12 }, { id: 'm2', name: 'Two', width: 16, height: 12 }]),
       levels: () => of(['EASY', 'MEDIUM', 'HARD']),
       start: vi.fn(() => of('game-7')),
+      events: () => NEVER,
     };
     TestBed.configureTestingModule({ providers: [{ provide: GAME_PORT, useValue: port }] });
   });
