@@ -11,9 +11,14 @@
       <app-hud [hud]="hud" />
     }
     <!-- Story mode's secrets (EG1 to EG3): knock messages and the secret cards -->
-    <app-secrets [state]="state" />
+    <app-secrets [state]="state" [paused]="paused()" />
     <!-- The end panel: the client never decides who won, it shows the status the server sent -->
     <app-game-end [state]="state" (restart)="store.restart()" />
+    <!-- The pause menu (S13): Escape while the game runs -->
+    @if (paused() && state.status === 'RUNNING') {
+      <app-pause-menu [chapter]="chapterLabel()" (resume)="paused.set(false)"
+                      (restart)="restartFromPause()" (mainMenu)="mainMenu()" />
+    }
   </div>
 
   <!-- On-screen arrows for mouse and touch users; they do exactly what the keyboard does -->

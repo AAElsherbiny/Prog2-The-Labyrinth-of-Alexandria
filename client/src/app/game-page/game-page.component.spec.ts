@@ -312,4 +312,65 @@ describe('GamePageComponent', () => {
       expect(store.move).toHaveBeenCalledWith('RIGHT');
     });
   });
+
+  describe('pause menu (S13)', () => {
+    const menu = () => page.querySelector('app-pause-menu');
+    const menuButtons = () => page.querySelectorAll<HTMLButtonElement>('app-pause-menu .actions button');
+
+    it('opens with Escape while the game runs, over the maze, with Resume, Restart and Main menu', async () => {
+      await create();
+      const e = press('Escape');
+      expect(e.defaultPrevented).toBe(true);
+      expect(page.querySelector('.stage app-pause-menu')).not.toBeNull();
+      expect([...menuButtons()].map((b) => b.textContent?.trim())).toEqual(['Resume', 'Restart', 'Main menu']);
+    });
+
+    it('sends no move while open, from the keys or the on-screen arrows', async () => {
+      await create();
+      press('Escape');
+      press('d');
+      button('.pad .right').click();
+      expect(store.move).not.toHaveBeenCalled();
+    });
+
+    it('Resume closes it and moves work again', async () => {
+      await create();
+      press('Escape');
+      menuButtons()[0].click();
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
+      press('d');
+      expect(store.move).toHaveBeenCalledWith('RIGHT');
+    });
+
+    it('Escape again closes it', async () => {
+      await create();
+      press('Escape');
+      press('Escape');
+      expect(menu()).toBeNull();
+    });
+
+    it('Restart closes it and restarts the game through the store', async () => {
+      await create();
+      press('Escape');
+      menuButtons()[1].click();
+      fixture.detectChanges();
+      expect(store.restart).toHaveBeenCalledOnce();
+      expect(menu()).toBeNull();
+    });
+
+    it('Main menu goes to the start page', async () => {
+      await create();
+      press('Escape');
+      menuButtons()[2].click();
+      expect(router.navigate).toHaveBeenCalledWith(['/']);
+    });
+
+    it('does not open once the game is over (the end panel is showing)', async () => {
+      state.set(WON);
+      await create();
+      press('Escape');
+      expect(menu()).toBeNull();
+    });
+  });
 });
