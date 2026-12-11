@@ -6,7 +6,11 @@ Where the spec is silent, we decide. Every decision is recorded here so the code
 
 Status values: **Agreed** (team accepted), **Open** (needs an owner and a date), **Proposed** (written down from the code or from the Milestone 3 review; the team confirms it at the next check-in and then marks it Agreed, or changes the code), **Superseded** (replaced by the row named in it).
 
-### Changes in this revision (story secrets and achievements, 11 Dec 2026, by B)
+### Changes in this revision (pause menu, 11 Dec 2026)
+
+- New: S13 (section 4f), a pause menu on Escape with Resume, Restart and Main menu. Client only, on the game page (D, please review). `<app-secrets>` gains a `paused` input so paused time does not count for EG4. No rule, API or DTO change.
+
+### Changes in the previous revision (story secrets and achievements, 11 Dec 2026, by B)
 
 - TH13 changed: the intro waits for a "Start intro" button instead of starting as soon as the site opens, the film now plays with sound, and the start screen comes back each time the site is opened in a new tab (was: first visit only).
 
@@ -271,6 +275,7 @@ Component CSS files are for **layout only** (sizes, grids, spacing).
 | S10 | Start fails on the server (400) | The start screen shows the server's message in an `.error-banner` and clears it when Start is pressed again, so it does not follow the player to the game page | Proposed (needs a small fix: today the start screen does not show `ErrorService` at all) |
 | S11 | What the end screen shows | All four score values of spec 2.2: gems collected, turns, **lives remaining**, elapsed seconds | Proposed (fixed by the new end panel, 10 Dec) |
 | S12 | Seed typed by the player | A whole number within JavaScript's safe range (`Number.isSafeInteger`), because JSON numbers above 2^53 lose digits before they reach Java's `long` | Proposed (today: `Number.isInteger`) |
+| S13 | Pause menu | Escape while the game is RUNNING opens a menu over the maze (`PauseMenuComponent`, styled like the end panel) with **Resume**, **Restart** and **Main menu**; Escape again or Resume closes it. While it is open no move is sent (keys and arrow pad). Restart is `GameStore.restart()`, as on the end panel (R9). Main menu goes to `/` and keeps a story under way, so "Continue" on the start page returns to the chapter. Not offered once the game is over or while a story secret's card is open. The game is turn-based, so nothing moves while paused, but the server's elapsed time (spec 2.2) keeps running: pausing the clock would need a server change. Time paused does not count as standing still for EG4 | Proposed (11 Dec) |
 
 > **Note on S5 (review): the code contradicts S5.** `GamePageComponent` does pass the move on (its test says so), but `GameStore.move` returns early when the status is not `RUNNING` (its test "move does nothing when the game is WON or LOST" says so too). So no request is sent and no 409 ever appears. Either delete that guard in `GameStore.move` (keeps S5 and the README as they are), or change S5 to "the store sends no move once the server has reported WON or LOST" and fix the README. Listed in section 7.
 >
@@ -462,6 +467,7 @@ Client-side, optional (section 4j, TH16): Strategy (`BoardRenderer`, `TilePainte
 | TH17: game page reads keys and the arrow pad through `HeadingService.fromKey` in 3D | D (game page) with B | with the merge |
 | HUD1 to HUD5: A to review the rewritten `HudComponent` (it keeps the `hud` input and the `events$` flash) | A | with the merge |
 | EG2, EG7: D to review the two lines added to the game page for story secrets | D | with the merge |
+| S13: D to review the pause menu on the game page. Should the server's clock stop while paused? (needs an API change) | D with team | next check-in |
 
 ---
 

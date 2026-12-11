@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SecretService } from '../achievements/secret.service';
 import { SecretsComponent } from '../achievements/secrets.component';
@@ -8,6 +8,9 @@ import { HudComponent } from '../hud/hud.component';
 import { HeadingService } from '../maze-view/heading.service';
 import { GameEndComponent } from '../story/game-end.component';
 import { MazeViewComponent } from '../maze-view/maze-view.component';
+import { PauseMenuComponent } from '../pause-menu/pause-menu.component';
+import { ROMAN } from '../story/story-chapters';
+import { StoryService } from '../story/story.service';
 import { Direction } from '../models';
 import { ViewSettingsService } from '../theme/view-settings.service';
 import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
@@ -21,7 +24,7 @@ import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
  * that a life was lost or that the game was won.
  */
 @Component({
-  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, SecretsComponent, GameEndComponent],
+  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, SecretsComponent, GameEndComponent, PauseMenuComponent],
   selector: 'app-game-page',
   styleUrl: './game-page.component.css',
   templateUrl: './game-page.component.html',
@@ -37,7 +40,18 @@ export class GamePageComponent {
   private readonly heading = inject(HeadingService);
   /** Story mode's secrets (EG2): knocks on a secret wall are not sent to the server. */
   private readonly secrets = inject(SecretService);
+  private readonly story = inject(StoryService);
   private router = inject(Router);
+
+  /** True while the pause menu is open (S13). Moves are not sent meanwhile. */
+  readonly paused = signal(false);
+  /** The story chapter shown at the top of the pause menu, or null for an ordinary game. */
+  protected readonly chapterLabel = computed(() => {
+    const state = this.store.state();
+    const chapter = this.story.chapter();
+    return state && chapter && this.story.owns(state.gameId)
+      ? `Chapter ${ROMAN[chapter.number - 1]} · ${chapter.title}` : null;
+  });
 
   /** Which key means which direction. Keys are lower-case so "D" with Caps Lock works too. */
   private keys: Record<string, Direction> = {
@@ -61,6 +75,11 @@ export class GamePageComponent {
   onKey(e: KeyboardEvent): void {
     // Browser shortcuts (Ctrl+D bookmark, Cmd+A ...) must keep working.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      this.togglePause(e);
+      return;
+    }
+    if (this.paused()) return; // the menu is open: its buttons take Enter, Space and Tab
     const direction = this.keys[e.key.toLowerCase()];
     if (!direction) return;
     e.preventDefault(); // arrow keys must not scroll the page
@@ -76,11 +95,42 @@ export class GamePageComponent {
    * @param pressed the arrow the player pressed
    */
   move(pressed: Direction): void {
+    if (this.paused()) return;
     const direction = this.view.mode() === '3d' ? this.heading.fromKey(pressed) : pressed;
     if (direction === null) return; // a turn: no request, no game turn used
     if (this.secrets.intercept(direction)) return; // a knock on a secret wall, or a secret card is open
     this.errors.clear();
     this.store.move(direction);
+  }
+
+  /**
+   * Escape opens the pause menu while the game runs, and closes it again.
+   * It does nothing once the game is over (the end panel is showing) or while
+   * a story secret's card is open.
+   * @param e the Escape key press
+   */
+  private togglePause(e: KeyboardEvent): void {
+    if (this.paused()) {
+      e.preventDefault();
+      this.paused.set(false);
+      return;
+    }
+    if (this.store.state()?.status !== 'RUNNING' || this.secrets.card()) return;
+    e.preventDefault();
+    this.paused.set(true);
+  }
+
+  /** Pause menu: Restart replays the same game (R9), as the end panel's Restart does. */
+  restartFromPause(): void {
+    this.paused.set(false);
+    this.errors.clear();
+    this.store.restart();
+  }
+
+  /** Pause menu: Main menu goes to the start page; a story stays under way, so "Continue" there resumes it. */
+  mainMenu(): void {
+    this.paused.set(false);
+    this.router.navigate(['/']);
   }
 
   /** Returns to the start page; used when there is no game to show. */

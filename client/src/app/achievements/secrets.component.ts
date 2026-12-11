@@ -41,6 +41,8 @@ const FACING: Record<string, Direction> = { north: 'UP', south: 'DOWN', west: 'L
 export class SecretsComponent {
   /** The game's latest state. */
   readonly state = input.required<GameStateDto>();
+  /** True while the pause menu is open: time paused does not count as standing still (EG4). */
+  readonly paused = input(false);
 
   protected readonly secrets = inject(SecretService);
   private readonly story = inject(StoryService);
@@ -53,6 +55,7 @@ export class SecretsComponent {
     effect(() => {
       this.state();
       this.heading.heading();
+      this.paused();
       this.still = performance.now();
     });
     const timer = setInterval(() => this.watch(), 500);
@@ -67,6 +70,10 @@ export class SecretsComponent {
   private watch(): void {
     const state = this.state();
     const mode = this.view.mode();
+    if (this.paused()) {
+      this.still = performance.now(); // standing still starts again after the pause
+      return;
+    }
     if (this.view.theme().id !== 'lighthouse' || state.status !== 'RUNNING' || this.secrets.card()
         || !this.story.owns(state.gameId) || performance.now() - this.still < WATCH_MS[mode]) {
       return;
