@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ErrorService } from '../error.service';
+import { FullscreenService } from '../fullscreen/fullscreen.service';
 import { GAME_PORT, GamePort } from '../game-port';
 import { GameStore } from '../game-store';
 import { HeadingService } from '../maze-view/heading.service';
@@ -24,6 +25,11 @@ describe('GamePageComponent', () => {
   const hud = signal<HudDto | null>(null);
   const store = { state, hud, events$: new Subject<EventDto>(), move: vi.fn(), load: vi.fn(), restart: vi.fn() };
   const router = { navigate: vi.fn() };
+  // jsdom has no full screen: a stand-in that the tests drive by hand.
+  const fullscreen = {
+    supported: true, active: signal(false), left$: new Subject<void>(),
+    toggle: vi.fn(), enter: vi.fn(), exit: vi.fn(),
+  };
 
   const WON: GameStateDto = {
     ...STATE,
@@ -58,6 +64,7 @@ describe('GamePageComponent', () => {
         { provide: BOARD_RENDERER_FACTORY, useValue: createRenderer },
         // The end panel can start a story's next chapter; these tests never do
         { provide: GAME_PORT, useValue: port },
+        { provide: FullscreenService, useValue: fullscreen },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap(routeId ? { id: routeId } : {}) } },
@@ -90,6 +97,9 @@ describe('GamePageComponent', () => {
     store.load.mockReset();
     store.restart.mockReset();
     router.navigate.mockReset();
+    fullscreen.active.set(false);
+    fullscreen.toggle.mockReset();
+    fullscreen.exit.mockReset();
   });
 
   describe('keyboard', () => {
@@ -364,6 +374,7 @@ describe('GamePageComponent', () => {
       press('Escape');
       menuButtons()[2].click();
       expect(router.navigate).toHaveBeenCalledWith(['/']);
+      expect(fullscreen.exit).toHaveBeenCalled();
     });
 
     it('does not open once the game is over (the end panel is showing)', async () => {
@@ -371,6 +382,40 @@ describe('GamePageComponent', () => {
       await create();
       press('Escape');
       expect(menu()).toBeNull();
+    });
+  });
+
+  describe('full screen (S14)', () => {
+    const toolbarButton = () => page.querySelector<HTMLButtonElement>('.toolbar app-fullscreen-button button')!;
+
+    it('the toolbar button puts the whole game page in full screen', async () => {
+      await create();
+      expect(toolbarButton().textContent).toContain('Full screen');
+      toolbarButton().click();
+      expect(fullscreen.toggle).toHaveBeenCalledWith(fixture.nativeElement);
+    });
+
+    it('in full screen the button offers to leave it, and the page grows to fill the screen', async () => {
+      await create();
+      fullscreen.active.set(true);
+      fixture.detectChanges();
+      expect(toolbarButton().textContent).toContain('Exit full screen');
+      expect(page.classList).toContain('fullscreen');
+    });
+
+    it('leaving full screen with Escape (which the browser keeps) opens the pause menu', async () => {
+      await create();
+      fullscreen.left$.next();
+      fixture.detectChanges();
+      expect(page.querySelector('app-pause-menu')).not.toBeNull();
+    });
+
+    it('does not pause when the browser leaves full screen after the game is over', async () => {
+      state.set(LOST);
+      await create();
+      fullscreen.left$.next();
+      fixture.detectChanges();
+      expect(page.querySelector('app-pause-menu')).toBeNull();
     });
   });
 });

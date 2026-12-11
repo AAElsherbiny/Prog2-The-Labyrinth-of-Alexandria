@@ -1,8 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SecretService } from '../achievements/secret.service';
 import { SecretsComponent } from '../achievements/secrets.component';
 import { ErrorService } from '../error.service';
+import { FullscreenButtonComponent } from '../fullscreen/fullscreen-button.component';
+import { FullscreenService } from '../fullscreen/fullscreen.service';
 import { GameStore } from '../game-store';
 import { HudComponent } from '../hud/hud.component';
 import { HeadingService } from '../maze-view/heading.service';
@@ -24,12 +27,13 @@ import { ViewToggleComponent } from '../view-toggle/view-toggle.component';
  * that a life was lost or that the game was won.
  */
 @Component({
-  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, SecretsComponent, GameEndComponent, PauseMenuComponent],
+  imports: [MazeViewComponent, ViewToggleComponent, HudComponent, SecretsComponent, GameEndComponent, PauseMenuComponent,
+            FullscreenButtonComponent],
   selector: 'app-game-page',
   styleUrl: './game-page.component.css',
   templateUrl: './game-page.component.html',
   // Listen to the whole window so the player does not have to click the board first.
-  host: { '(window:keydown)': 'onKey($event)' },
+  host: { '(window:keydown)': 'onKey($event)', '[class.fullscreen]': 'fullscreen.active()' },
 })
 export class GamePageComponent {
   readonly store = inject(GameStore);
@@ -42,6 +46,11 @@ export class GamePageComponent {
   private readonly secrets = inject(SecretService);
   private readonly story = inject(StoryService);
   private router = inject(Router);
+  /** Full screen (S14): the whole game page fills the screen. */
+  protected readonly fullscreen = inject(FullscreenService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** When the page last saw Escape, so leaving full screen with it does not toggle the menu twice. */
+  private lastEscape = -Infinity;
 
   /** True while the pause menu is open (S13). Moves are not sent meanwhile. */
   readonly paused = signal(false);
@@ -69,6 +78,13 @@ export class GamePageComponent {
     // The page was opened (or reloaded) on /game/abc with nothing in memory: load that game.
     const id = inject(ActivatedRoute).snapshot.paramMap.get('id');
     if (id && !this.store.state()) this.store.load(id);
+    // In full screen the browser keeps Escape for itself and leaves full screen instead,
+    // so the page never sees the key: open the pause menu then, as Escape would (S13).
+    this.fullscreen.left$.pipe(takeUntilDestroyed()).subscribe(() => {
+      // Some browsers do pass the Escape on as well: then it was already handled.
+      if (performance.now() - this.lastEscape < 500) return;
+      if (this.store.state()?.status === 'RUNNING' && !this.secrets.card()) this.paused.set(true);
+    });
   }
 
   /** Handles every key press on the window. Keys that are not controls are left alone. */
@@ -110,6 +126,7 @@ export class GamePageComponent {
    * @param e the Escape key press
    */
   private togglePause(e: KeyboardEvent): void {
+    this.lastEscape = performance.now();
     if (this.paused()) {
       e.preventDefault();
       this.paused.set(false);
@@ -127,9 +144,15 @@ export class GamePageComponent {
     this.store.restart();
   }
 
+  /** The full screen button: the whole game page enters or leaves full screen. */
+  toggleFullscreen(): void {
+    this.fullscreen.toggle(this.host.nativeElement);
+  }
+
   /** Pause menu: Main menu goes to the start page; a story stays under way, so "Continue" there resumes it. */
   mainMenu(): void {
     this.paused.set(false);
+    this.fullscreen.exit();
     this.router.navigate(['/']);
   }
 

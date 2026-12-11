@@ -1,6 +1,7 @@
 @if (store.state(); as state) {
   <div class="toolbar">
     <app-view-toggle />
+    <app-fullscreen-button (toggle)="toggleFullscreen()" />
   </div>
 
   <!-- The HUD lies over the maze, so both share one wrapper the size of the maze -->
