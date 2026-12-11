@@ -8,8 +8,6 @@ import com.alexu.cse223.labyrinth.domain.pathfinding.PathFinder;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -71,22 +69,6 @@ public class TextMazeLoader implements MazeSource {
             return new TextMazeLoader(id, new String(in.readAllBytes(), StandardCharsets.UTF_8), pathFinder);
         } catch (IOException e) {
             throw new InvalidMazeException("Cannot read maze '" + id + "': " + e.getMessage());
-        }
-    }
-
-    /**
-     * Creates a loader for a maze file on disk.
-     *
-     * @param file       path of the maze file
-     * @param pathFinder shared BFS
-     * @return a loader ready to call {@link #load()}
-     * @throws InvalidMazeException if the file cannot be read
-     */
-    public static TextMazeLoader fromFile(Path file, PathFinder pathFinder) {
-        try {
-            return new TextMazeLoader(file.getFileName().toString(), Files.readString(file), pathFinder);
-        } catch (IOException e) {
-            throw new InvalidMazeException("Cannot read maze file " + file + ": " + e.getMessage());
         }
     }
 

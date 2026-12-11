@@ -79,7 +79,7 @@ select option { background: var(--panel-2); }
   border: 1px solid var(--line); border-radius: 14px;
   box-shadow: 0 0 0 3px rgba(15, 10, 6, 0.8), 0 18px 40px rgba(0, 0, 0, 0.45);
 }
-.error-banner, .error-message {
+.error-banner {
   margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--danger);
   background: var(--danger-bg); color: #ffd9cc;
 }

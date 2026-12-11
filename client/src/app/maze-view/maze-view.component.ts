@@ -21,7 +21,7 @@ export const BOARD_RENDERER_FACTORY = new InjectionToken<typeof createBoardRende
 /**
  * Shows the maze in the chosen theme and view (2D or 3D). Presentational: it
  * receives the state as an input and draws it; it never calls the server and
- * decides no rule (D8). Replaces MazeBoardComponent on the game page.
+ * decides no rule (D8).
  */
 @Component({
   selector: 'app-maze-view',

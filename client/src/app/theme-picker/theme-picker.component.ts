@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { GemIconComponent } from '../hud/gem-icon.component';
 import { ThemeId, ViewMode } from '../theme/theme';
 import { THEMES } from '../theme/theme-registry';
@@ -17,11 +17,9 @@ export function previewOf(id: ThemeId, mode: ViewMode): string {
 }
 
 /**
- * The theme choice (NM1). Two looks:
- * - 'buttons' (default): one button per theme, for a toolbar.
- * - 'cards': one card per theme with a picture of a maze's entrance in that
- *   theme, in the view currently chosen (2D or 3D), its gem and tagline. A
- *   radio group, so arrow keys move between themes.
+ * The theme choice (NM1): one card per theme with a picture of a maze's
+ * entrance in that theme, in the view currently chosen (2D or 3D), its gem and
+ * tagline. A radio group, so arrow keys move between themes.
  * The list comes from THEMES, so a new theme appears here with no change to
  * this component (it needs its two preview pictures).
  */
@@ -29,34 +27,24 @@ export function previewOf(id: ThemeId, mode: ViewMode): string {
   selector: 'app-theme-picker',
   imports: [GemIconComponent],
   template: `
-    @if (variant() === 'cards') {
-      <div class="cards" role="radiogroup" aria-label="Theme">
-        @for (theme of themes; track theme.id) {
-          <label class="card" [class.on]="settings.theme().id === theme.id">
-            <input type="radio" name="theme" [value]="theme.id" [checked]="settings.theme().id === theme.id"
-                   (change)="choose(theme.id)" />
-            <span class="picture">
-              @if (!broken().has(theme.id + settings.mode())) {
-                <img [src]="preview(theme.id)" [alt]="''" loading="lazy" (error)="markBroken(theme.id)" />
-              }
-            </span>
-            <span class="caption">
-              <app-gem-icon [theme]="theme" [size]="22" />
-              <span class="text"><span class="name">{{ theme.title }}</span><span class="tag">{{ theme.tagline }}</span></span>
-            </span>
-          </label>
-        }
-      </div>
-    } @else {
-      <div class="theme-picker" role="group" aria-label="Theme">
-        @for (theme of themes; track theme.id) {
-          <button type="button" [attr.aria-pressed]="settings.theme().id === theme.id" [title]="theme.tagline"
-                  (click)="choose(theme.id)">{{ theme.title }}</button>
-        }
-      </div>
-    }`,
+    <div class="cards" role="radiogroup" aria-label="Theme">
+      @for (theme of themes; track theme.id) {
+        <label class="card" [class.on]="settings.theme().id === theme.id">
+          <input type="radio" name="theme" [value]="theme.id" [checked]="settings.theme().id === theme.id"
+                 (change)="choose(theme.id)" />
+          <span class="picture">
+            @if (!broken().has(theme.id + settings.mode())) {
+              <img [src]="preview(theme.id)" [alt]="''" loading="lazy" (error)="markBroken(theme.id)" />
+            }
+          </span>
+          <span class="caption">
+            <app-gem-icon [theme]="theme" [size]="22" />
+            <span class="text"><span class="name">{{ theme.title }}</span><span class="tag">{{ theme.tagline }}</span></span>
+          </span>
+        </label>
+      }
+    </div>`,
   styles: `
-    .theme-picker { display: inline-flex; flex-wrap: wrap; gap: 6px; }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
     .card { position: relative; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; cursor: pointer;
             border: 1px solid var(--line, #5a4430); background: var(--panel-2, #1c140d);
@@ -77,9 +65,6 @@ export function previewOf(id: ThemeId, mode: ViewMode): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemePickerComponent {
-  /** 'buttons' for a toolbar, 'cards' for the "choose a maze" page. */
-  readonly variant = input<'buttons' | 'cards'>('buttons');
-
   protected readonly settings = inject(ViewSettingsService);
   protected readonly themes = THEMES;
   /** Pictures that failed to load ("id+mode"): the card shows a plain dark panel instead. */

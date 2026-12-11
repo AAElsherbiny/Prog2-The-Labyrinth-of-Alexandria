@@ -5,11 +5,7 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.pathfinding.BfsPathFinder;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -92,13 +88,6 @@ class TextMazeLoaderTest {
     @Test
     void loadsFromClasspath() {
         assertNotNull(TextMazeLoader.fromClasspath("valid-example", new BfsPathFinder()).load());
-    }
-
-    @Test
-    void loadsFromFile(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("m.txt");
-        Files.writeString(file, VALID);
-        assertNotNull(TextMazeLoader.fromFile(file, new BfsPathFinder()).load());
     }
 
     @Test
@@ -228,11 +217,5 @@ class TextMazeLoaderTest {
     void unknownIdIsRejected() {
         assertThrows(InvalidMazeException.class,
                 () -> TextMazeLoader.fromClasspath("no-such-maze", new BfsPathFinder()));
-    }
-
-    @Test
-    void missingFileIsRejected() {
-        assertThrows(InvalidMazeException.class,
-                () -> TextMazeLoader.fromFile(Path.of("does-not-exist.txt"), new BfsPathFinder()));
     }
 }

@@ -382,7 +382,6 @@ classDiagram
         -PathFinder pathFinder
         +TextMazeLoader(String name, String text, PathFinder pathFinder)
         +fromClasspath(String id, PathFinder pathFinder)$ TextMazeLoader
-        +fromFile(Path file, PathFinder pathFinder)$ TextMazeLoader
         +load() Maze
     }
     class InvalidMazeException {

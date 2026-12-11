@@ -25,7 +25,7 @@ sequenceDiagram
     participant Track as Exploration<br/>Tracker (B)
     participant Asm as GameState<br/>Assembler (B)
     participant Vis as Visibility<br/>Policy (B)
-    participant Board as MazeBoard<br/>Component (B)
+    participant Board as MazeView<br/>Component (B)
     participant HudUi as Hud<br/>Component (A)
 
     Player->>Page: presses ArrowRight
