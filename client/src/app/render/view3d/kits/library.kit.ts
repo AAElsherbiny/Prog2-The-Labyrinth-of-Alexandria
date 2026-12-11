@@ -7,6 +7,8 @@ import { carpetLook, carpeted } from '../../canvas2d/library.painter';
 import { WallStyle } from '../../canvas2d/tile-painter';
 import { Scene, SceneCell, cellNoise } from '../../scene';
 import { Piece, ThemeKit3D } from '../kit';
+import { Secret } from '../../secret';
+import { SecretParts } from '../secret-parts';
 import { KitParts, towardsOpen } from '../kit-parts';
 import { carpetTexture } from '../textures';
 import {
@@ -22,6 +24,8 @@ import {
  */
 export class LibraryKit implements ThemeKit3D {
   private readonly parts: KitParts;
+  /** Story mode's secret in this theme (EG1 to EG3). */
+  private readonly secretParts: SecretParts;
   readonly floor: Material;
   private readonly walls = new Map<WallStyle, Material[]>();
   private readonly seeThrough = new Map<WallStyle, Material[]>();
@@ -55,6 +59,7 @@ export class LibraryKit implements ThemeKit3D {
   constructor(private readonly palette: ThemePalette) {
     const p = palette;
     const k = this.parts = new KitParts(p);
+    this.secretParts = new SecretParts(k, p);
     Object.values(this.geo).forEach((g) => k.keep(g));
     const standard = (opts: ConstructorParameters<typeof MeshStandardMaterial>[0]) =>
       k.keep(new MeshStandardMaterial({ roughness: 0.85, ...opts }));
@@ -201,6 +206,10 @@ export class LibraryKit implements ThemeKit3D {
     halo.scale.set(0.9, 0.9, 1);
     g.add(stone, halo);
     return g;
+  }
+
+  secret(secret: Secret, cell: SceneCell, scene: Scene): Piece | null {
+    return this.secretParts.book(secret.found);
   }
 
   dispose(): void {

@@ -73,6 +73,14 @@
     </table>
   }
 
+  @if (finale() && story()?.badges?.length) {
+    <ul class="badges" aria-label="Achievements earned">
+      @for (id of story()!.badges!; track id) {
+        <li><app-achievement-icon [id]="id" [lit]="true" /><span>{{ achievement(id).title }}</span></li>
+      }
+    </ul>
+  }
+
   <div class="actions">
     @if (story(); as s) {
       @if (finale()) {

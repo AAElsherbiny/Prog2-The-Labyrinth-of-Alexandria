@@ -4,7 +4,8 @@ import {
 } from '@angular/core';
 import { GameStateDto } from '../models';
 import { BoardRenderer, createBoardRenderer } from '../render/board-renderer';
-import { toScene } from '../render/scene';
+import { SecretService } from '../achievements/secret.service';
+import { Scene, toScene } from '../render/scene';
 import { ThemeDefinition, ViewMode } from '../theme/theme';
 import { HeadingService } from './heading.service';
 
@@ -33,6 +34,9 @@ export const BOARD_RENDERER_FACTORY = new InjectionToken<typeof createBoardRende
 })
 export class MazeViewComponent {
   /** The latest state from the server. */
+  /** Story mode's secrets (EG1 to EG3): drawn here, decided in SecretService. */
+  private readonly secrets = inject(SecretService);
+
   readonly state = input.required<GameStateDto>();
   /** The theme to draw. */
   readonly theme = input.required<ThemeDefinition>();
@@ -78,8 +82,15 @@ export class MazeViewComponent {
       const state = this.state();
       untracked(() => {
         this.heading.follow(state);
-        this.renderer?.update(toScene(state));
+        this.secrets.observe(state);
+        this.renderer?.update(this.sceneOf(state));
       });
+    });
+
+    // A story secret found without a new state (knocks are not sent): redraw it.
+    effect(() => {
+      this.secrets.secret();
+      untracked(() => this.renderer?.update(this.sceneOf(this.state())));
     });
 
     // Where the 3D camera looks (TH17); the 2D renderer ignores it.
@@ -113,7 +124,7 @@ export class MazeViewComponent {
       }
       this.renderer = renderer;
       renderer.setHeading(this.heading.heading());
-      renderer.update(toScene(this.state()));
+      renderer.update(this.sceneOf(this.state()));
     } catch (error) {
       if (mine === this.generation) {
         console.error(`The ${mode} view could not start`, error);
@@ -121,5 +132,15 @@ export class MazeViewComponent {
         this.renderFailed.emit(mode);
       }
     }
+  }
+
+  /**
+   * The scene for a state, with this chapter's secret when there is one.
+   *
+   * @param state the state as the server sent it
+   * @return what the renderer draws
+   */
+  private sceneOf(state: GameStateDto): Scene {
+    return { ...toScene(state), secret: this.secrets.secret() };
   }
 }

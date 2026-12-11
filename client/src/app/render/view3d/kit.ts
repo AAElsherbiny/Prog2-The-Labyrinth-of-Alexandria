@@ -1,3 +1,4 @@
+import type { Secret } from '../secret';
 import { Material, Object3D, Sprite, Vector3 } from 'three';
 import { WallStyle } from '../canvas2d/tile-painter';
 import { Scene, SceneCell } from '../scene';
@@ -83,6 +84,16 @@ export interface ThemeKit3D {
    * @returns it, or null when there is none for this scene
    */
   landmark?(scene: Scene): Landmark3D | null;
+
+  /**
+   * Story mode's secret in this theme (EG1 to EG3), placed at its cell's
+   * centre: the odd book, the cartouche on a plinth, or the coin stack.
+   *
+   * @param secret the secret, with whether it was found
+   * @param cell its cell
+   * @returns the piece, or null if this theme has no secret
+   */
+  secret?(secret: Secret, cell: SceneCell, scene: Scene): Piece | null;
 
   /** One gem, centred at its own origin. */
   gem(): Object3D;

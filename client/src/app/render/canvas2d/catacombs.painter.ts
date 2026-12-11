@@ -1,11 +1,13 @@
 import { ThemePalette } from '../../theme/theme';
 import { alpha, mix } from '../color';
+import { Secret } from '../secret';
 import { Scene, SceneCell, cellNoise, isWall } from '../scene';
 import { FriezeSlice, drawApisRelief, drawNicheMural, drawOfferingRelief, drawProcession, drawWingedDisk } from './catacombs-art';
 import { glow } from './glow';
 import { contactShadows } from './shading';
 import { FURNITURE, TilePainter, WallDecoration, WallStyle } from './tile-painter';
 import { drawVortex } from './vortex';
+import { drawCartouche } from './secret-art';
 
 /** How the wall cell is split: the top cap, then the front face (3/4 top-down view). */
 const FACE = 0.42;
@@ -299,6 +301,13 @@ export class CatacombsPainter implements TilePainter {
     ctx.beginPath();
     ctx.ellipse(cx - rx * 0.25, cy - ry * 0.3, rx * 0.18, ry * 0.1, -0.5, 0, Math.PI * 2);
     ctx.fill(); // highlight
+  }
+
+  /** The cartouche of names on the secret statue's plinth (EG2), in 2D on the wall's face. */
+  secret(ctx: CanvasRenderingContext2D, secret: Secret, _cell: SceneCell, px: number, py: number, t: number): void {
+    const p = this.palette;
+    drawCartouche(ctx, px + t * 0.48, py + t * (1 - FACE / 2), t * 0.74, t * FACE * 0.55, mix(p.wallFace, p.wallLight, 0.45),
+      p.wallMortar, secret.found);
   }
 
   wallStyle(cell: SceneCell): WallStyle {

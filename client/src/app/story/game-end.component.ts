@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin, timer } from 'rxjs';
+import { AchievementService } from '../achievements/achievement.service';
+import { AchievementId } from '../achievements/achievements';
 import { ChapterLine, FinishPanelComponent, StoryEnd } from '../finish-panel/finish-panel.component';
 import { GameStateDto } from '../models';
 import { ViewSettingsService } from '../theme/view-settings.service';
@@ -48,6 +50,7 @@ export class GameEndComponent {
   private readonly story = inject(StoryService);
   private readonly launcher = inject(StoryLauncher);
   private readonly router = inject(Router);
+  private readonly achievements = inject(AchievementService);
   /** The next chapter's card, while its game starts. */
   protected readonly card = signal<Chapter | null>(null);
 
@@ -64,6 +67,7 @@ export class GameEndComponent {
     if (state.status === 'WON' && this.story.complete()) {
       end.breakdown = CHAPTERS.map((c, i): ChapterLine => ({ number: c.number, title: c.title, score: progress.scores[i]! }));
       end.total = this.story.totals();
+      end.badges = storyBadges(progress.livesLost, state.score?.livesRemaining ?? null);
     }
     return end;
   });
@@ -77,6 +81,10 @@ export class GameEndComponent {
       untracked(() => {
         if (state.status === 'WON' && state.score && this.story.owns(state.gameId)) {
           this.story.recordWin(state.gameId, state.score);
+          if (this.story.complete()) { // the whole story is done: its two achievements (EG6)
+            const lost = this.story.progress()!.livesLost;
+            storyBadges(lost, state.score.livesRemaining).forEach((id) => this.achievements.unlock(id));
+          }
         }
       });
     });
@@ -109,4 +117,21 @@ export class GameEndComponent {
     this.story.quit();
     void this.router.navigate(['/']);
   }
+}
+
+/**
+ * The story's own achievements (EG6), earned over all four chapters:
+ * "Untouched" when the server reported no lost life in the whole story,
+ * "Off by one" when the last escape left exactly one life. Both come from
+ * what the server sent (its LifeLost events, its score); nothing is decided here.
+ *
+ * @param livesLost lives lost in the whole story (StoryService)
+ * @param lastLives lives left in the final chapter's score, or null
+ * @return the achievements earned, in display order
+ */
+export function storyBadges(livesLost: number, lastLives: number | null): AchievementId[] {
+  const badges: AchievementId[] = [];
+  if (livesLost === 0) badges.push('untouched');
+  if (lastLives === 1) badges.push('off-by-one');
+  return badges;
 }

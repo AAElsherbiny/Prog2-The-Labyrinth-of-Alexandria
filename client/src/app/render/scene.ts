@@ -1,3 +1,4 @@
+import type { Secret } from './secret';
 import { CellType, Direction, GameStateDto, PositionDto } from '../models';
 
 /** A cell the player knows about. Hidden cells are not SceneCells (they are null). */
@@ -29,6 +30,8 @@ export interface Scene {
    */
   lanternRadius: number;
   status: GameStateDto['status'];
+  /** A story-mode secret to draw (EG1), set by the maze view; absent everywhere else. */
+  secret?: Secret | null;
 }
 
 /**

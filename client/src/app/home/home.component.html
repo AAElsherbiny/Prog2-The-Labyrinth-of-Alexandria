@@ -1,5 +1,5 @@
 @if (intro.playing()) {
-  <app-intro (done)="intro.done()" />
+  <app-intro [autostart]="intro.seen()" (done)="intro.done()" />
 }
 @if (card(); as c) {
   <app-chapter-card [chapter]="c" [waiting]="true" />
@@ -63,7 +63,20 @@
     </section>
   </div>
 
+  @if (showAchievements()) {
+    <section class="panel achievements" aria-labelledby="ach-h">
+      <h2 id="ach-h">Achievements <span class="count">{{ achievements.count() }}/{{ achievements.total }}</span></h2>
+      <p class="intro-text">Secrets hidden in story mode. Look closely, and knock where something seems odd.</p>
+      <app-achievements-list />
+    </section>
+  }
+
   <footer>
+    <button type="button" class="link" (click)="showAchievements.set(!showAchievements())"
+            [attr.aria-expanded]="showAchievements()">
+      Achievements {{ achievements.count() }}/{{ achievements.total }}
+    </button>
+    <span class="dot" aria-hidden="true">·</span>
     <button type="button" class="link" (click)="intro.replay()">Watch the intro again</button>
   </footer>
 </div>

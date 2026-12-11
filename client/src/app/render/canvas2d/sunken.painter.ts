@@ -1,5 +1,6 @@
 import { ThemePalette } from '../../theme/theme';
 import { alpha } from '../color';
+import { Secret } from '../secret';
 import { Scene, SceneCell, cellNoise, isWall } from '../scene';
 import { shipwreckOf } from '../shipwreck';
 import { glow } from './glow';
@@ -10,6 +11,7 @@ import {
 } from './sunken-art';
 import { FURNITURE, TilePainter, WallDecoration, WallStyle } from './tile-painter';
 import { drawVortex } from './vortex';
+import { drawCoinStack } from './secret-art';
 
 /** How the wall cell is split in the 3/4 view: the top, then the front face. */
 const FACE = 0.42;
@@ -26,6 +28,11 @@ const GRASS_BELOW = 0.12;
  */
 export class SunkenPainter implements TilePainter {
   constructor(readonly palette: ThemePalette) {}
+
+  /** The toppling coin stack on the sea bed (EG3), spilled once stepped on. */
+  secret(ctx: CanvasRenderingContext2D, secret: Secret, _cell: SceneCell, px: number, py: number, t: number): void {
+    drawCoinStack(ctx, px, py, t, secret.found);
+  }
 
   wallStyle(cell: SceneCell, scene: Scene): WallStyle {
     const ship = shipwreckOf(scene);

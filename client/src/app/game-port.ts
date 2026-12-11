@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MazeSummaryDto, StartGameRequest } from './models';
+import { EventDto, MazeSummaryDto, StartGameRequest } from './models';
 
 /**
  * What the new start pages and story mode need from the rest of the client:
@@ -28,6 +28,14 @@ export interface GamePort {
    *   if the server refused (the interceptor has already shown its message)
    */
   start(request: StartGameRequest): Observable<string>;
+
+  /**
+   * Every event the server sends for the game in the store, as it arrives
+   * (`GameStore.events$`). Story mode counts the lives lost from it (EG6).
+   *
+   * @return a stream that never completes
+   */
+  events(): Observable<EventDto>;
 }
 
 /** Injection token for the `GamePort` adapter. */

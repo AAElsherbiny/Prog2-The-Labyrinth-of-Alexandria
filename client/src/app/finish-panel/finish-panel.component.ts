@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, output, viewChild } from '@angular/core';
+import { AchievementIconComponent } from '../achievements/achievement-icon.component';
+import { AchievementId, achievement } from '../achievements/achievements';
 import { GemIconComponent } from '../hud/gem-icon.component';
 import { ScoreDto, Status } from '../models';
 import { ThemeDefinition } from '../theme/theme';
@@ -20,6 +22,8 @@ export interface StoryEnd {
   /** After the last chapter: each chapter's score and the total (ST5). */
   breakdown?: ChapterLine[];
   total?: ScoreDto;
+  /** After the last chapter: the story's achievements earned (EG6). */
+  badges?: AchievementId[];
 }
 
 /**
@@ -34,7 +38,7 @@ export interface StoryEnd {
  */
 @Component({
   selector: 'app-finish-panel',
-  imports: [GemIconComponent],
+  imports: [GemIconComponent, AchievementIconComponent],
   templateUrl: './finish-panel.component.html',
   styleUrl: './finish-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +82,7 @@ export class FinishPanelComponent {
   protected readonly gemLabel = computed(() => plural(this.theme().gemName, this.shown()?.gemsCollected ?? 0));
   protected readonly roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   protected readonly time = time;
+  protected readonly achievement = achievement;
 
   constructor() {
     // Move focus into the panel so the keyboard reaches its buttons at once.

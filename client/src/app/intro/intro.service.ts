@@ -3,9 +3,11 @@ import { Injectable, signal } from '@angular/core';
 const KEY = 'labyrinth.introSeen';
 
 /**
- * Whether the story's intro has been seen (TH13: it plays on the first visit
- * only; the start page has a link to watch it again). Remembered in the
- * browser; storage may be missing, in which case it plays once per page load.
+ * Whether the story's intro has been seen in this tab (TH13: its "Start intro"
+ * screen opens each time the site is opened, once per tab; the start page has a
+ * link to watch it again, which plays it at once). Remembered in sessionStorage,
+ * so moving between pages or reloading does not bring it back, but a new tab or
+ * a new browser session does. If storage is missing it shows once per page load.
  */
 @Injectable({ providedIn: 'root' })
 export class IntroService {
@@ -26,16 +28,16 @@ export class IntroService {
     this.playing.set(false);
     this.seenSignal.set(true);
     try {
-      globalThis.localStorage?.setItem(KEY, '1');
+      globalThis.sessionStorage?.setItem(KEY, '1');
     } catch {
-      // no storage: it plays again next visit
+      // no storage: it shows again on the next page load
     }
   }
 }
 
 function read(): boolean {
   try {
-    return globalThis.localStorage?.getItem(KEY) === '1';
+    return globalThis.sessionStorage?.getItem(KEY) === '1';
   } catch {
     return false;
   }
