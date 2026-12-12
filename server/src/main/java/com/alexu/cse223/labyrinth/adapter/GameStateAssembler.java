@@ -20,12 +20,21 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Adapter from the domain to the API: turns a live game into the {@link GameStateDto} the client
- * receives, applying fog-of-war so hidden enemies, gems and cells are never sent.
+ * Assembler (DTO/Assembler pattern) at the API boundary: reads a live game, which is a group of
+ * domain objects ({@code GameSession} with its {@code Maze}, {@code Hero}, enemies and gems), and
+ * puts together the one flat {@link GameStateDto} the client receives. On the way it applies
+ * fog-of-war, so hidden enemies, gems and cells are never sent.
  *
- * <p>The domain objects ({@code GameSession}, {@code Hero}, {@code Enemy}) are never returned to
- * the client. Doing so would send the whole maze, and any rename inside the domain would break
- * the client. The DTO holds exactly what the JSON needs.
+ * <p>What varies is the shape of the data the client needs (fog, score, cell order), which changes
+ * for screen reasons, while the domain changes for rule reasons. The assembler keeps the two apart:
+ * a new JSON field never touches {@code GameSession}, a rename inside the domain never breaks the
+ * client, and fog never leaks into the engine (DECISIONS F7). The domain objects themselves are
+ * never returned to the client, because that would send the whole maze.
+ *
+ * <p>It reads state and decides nothing: the result is a snapshot that shares no mutable state
+ * with the game, so changing it changes nothing in the game. It is not an Adapter, because it does
+ * not make one interface look like another; it combines many objects into one. The adapters in
+ * this package are {@link EventDtoMapper} and {@link HudProjector}.
  *
  * <p>Owner: B.
  */
