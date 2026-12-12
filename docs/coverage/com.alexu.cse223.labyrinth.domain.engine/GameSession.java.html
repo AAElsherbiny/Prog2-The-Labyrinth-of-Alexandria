@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSession.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">GameSession.java</span></div><h1>GameSession.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import com.alexu.cse223.labyrinth.domain.model.GameOutcome;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.random.RandomSource;
+import com.alexu.cse223.labyrinth.domain.random.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.strategy.Enemy;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Pure state container for one active playthrough.
+ * Holds all data describing the current snapshot of a game,
+ * while {@link TurnEngine} holds the rules that mutate that state.
+ */
+public class GameSession {
+
+    private final String gameId;
+    private final Maze maze;
+    private final Hero hero;
+    private final List&lt;Enemy&gt; enemies;
+    private final Set&lt;Position&gt; gems;
+    private final Set&lt;Position&gt; explored;
+    private final RandomSource randomSource;
+    private final long seed;
+    private final String level;
+    private final Instant startedAt;
+
+    private int turnCount;
+    private int gemsCollected;
+    private GameOutcome outcome;
+    private Instant endedAt;
+
+    /**
+     * Creates a new game session initialized with a deterministic {@link SeededRandomSource}.
+     *
+     * @param gameId  unique identifier for this session
+     * @param maze    the loaded maze layout
+     * @param hero    the player's hero initialized at the entrance
+     * @param enemies initial list of enemies in fixed turn order
+     * @param seed    random seed used for deterministic replay
+     * @param level   chosen difficulty level identifier
+     */
+    public GameSession(
+            String gameId,
+            Maze maze,
+            Hero hero,
+            List&lt;Enemy&gt; enemies,
+            long seed,
+            String level) {
+<span class="fc" id="L58">        this(gameId, maze, hero, enemies, new SeededRandomSource(seed), seed, level);</span>
+<span class="fc" id="L59">    }</span>
+
+    /**
+     * Creates a new game session with an explicit {@link RandomSource} (useful for scripted tests).
+     *
+     * @param gameId       unique identifier for this session
+     * @param maze         the loaded maze layout
+     * @param hero         the player's hero initialized at the entrance
+     * @param enemies      initial list of enemies in fixed turn order
+     * @param randomSource randomness source used by enemies and gem spawning
+     * @param seed         random seed used for deterministic replay
+     * @param level        chosen difficulty level identifier
+     */
+    public GameSession(
+            String gameId,
+            Maze maze,
+            Hero hero,
+            List&lt;Enemy&gt; enemies,
+            RandomSource randomSource,
+            long seed,
+<span class="fc" id="L79">            String level) {</span>
+<span class="fc" id="L80">        this.gameId = Objects.requireNonNull(gameId, &quot;gameId must not be null&quot;);</span>
+<span class="fc" id="L81">        this.maze =   Objects.requireNonNull(maze,   &quot;maze must not be null&quot;);</span>
+<span class="fc" id="L82">        this.hero =   Objects.requireNonNull(hero,   &quot;hero must not be null&quot;);</span>
+<span class="fc" id="L83">        this.level =  Objects.requireNonNull(level,  &quot;level must not be null&quot;);</span>
+<span class="fc" id="L84">        this.enemies = new ArrayList&lt;&gt;(Objects.requireNonNull(enemies, &quot;enemies must not be null&quot;));</span>
+<span class="fc" id="L85">        this.randomSource = Objects.requireNonNull(randomSource, &quot;randomSource must not be null&quot;);</span>
+
+<span class="fc" id="L87">        this.gems = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L88">        this.explored = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L89">        this.seed = seed;</span>
+<span class="fc" id="L90">        this.startedAt = Instant.now();</span>
+<span class="fc" id="L91">        this.turnCount = 0;</span>
+<span class="fc" id="L92">        this.gemsCollected = 0;</span>
+<span class="fc" id="L93">        this.outcome = null;</span>
+
+<span class="fc" id="L95">    }</span>
+
+    /**
+     * Returns the id under which this game is stored.
+     *
+     * @return the unique session ID
+     */
+<span class="fc" id="L102">    public String getGameId() { return gameId; }</span>
+
+    /**
+     * Returns the terrain this game is played on.
+     *
+     * @return the maze for this session
+     */
+<span class="fc" id="L109">    public Maze getMaze() { return maze; }</span>
+
+    /**
+     * Returns the hero, who holds the current position and lives.
+     *
+     * @return the hero entity
+     */
+<span class="fc" id="L116">    public Hero getHero() { return hero; }</span>
+
+    /**
+     * Returns the enemies in the order in which they move.
+     *
+     * @return the ordered list of enemies
+     */
+<span class="fc" id="L123">    public List&lt;Enemy&gt; getEnemies() { return enemies; }</span>
+
+    /**
+     * Returns the gems on the board; the engine adds to and removes from this set.
+     *
+     * @return the set of positions currently holding a gem
+     */
+<span class="fc" id="L130">    public Set&lt;Position&gt; getGems() { return gems; }</span>
+
+    /**
+     * Returns the cells the player has seen; the exploration tracker adds to this set.
+     *
+     * @return the set of positions revealed under fog-of-war
+     */
+<span class="fc" id="L137">    public Set&lt;Position&gt; getExplored() { return explored; }</span>
+
+    /**
+     * Returns the one source of randomness of this game.
+     *
+     * @return the random source for this session
+     */
+<span class="fc" id="L144">    public RandomSource getRandomSource() { return randomSource; }</span>
+
+    /**
+     * Returns the seed, which a restart reuses so the game replays identically.
+     *
+     * @return the random seed used for deterministic replay
+     */
+<span class="fc" id="L151">    public long getSeed() { return seed; }</span>
+
+    /**
+     * Returns the id of the level chosen at the start.
+     *
+     * @return the difficulty level of this session
+     */
+<span class="fc" id="L158">    public String getLevel() { return level; }</span>
+
+    /**
+     * Returns when the game was created, the start of the elapsed time.
+     *
+     * @return the timestamp when the game started
+     */
+<span class="fc" id="L165">    public Instant getStartedAt() { return startedAt; }</span>
+
+    /**
+     * Returns when the game was won or lost, the end of the elapsed time.
+     *
+     * @return the timestamp when the game ended, or null if still in progress
+     */
+<span class="fc" id="L172">    public Instant getEndedAt() { return endedAt; }</span>
+
+    /**
+     * Returns how many turns have been played; rejected moves do not count.
+     *
+     * @return the number of valid turns taken so far
+     */
+<span class="fc" id="L179">    public int getTurnCount() { return turnCount; }</span>
+
+    /**
+     * Returns how many gems the hero has picked up, including at the life cap.
+     *
+     * @return the total number of gems collected so far
+     */
+<span class="fc" id="L186">    public int getGemsCollected() { return gemsCollected; }</span>
+
+    /** Increments the turn counter by one after a valid hero move. */
+<span class="fc" id="L189">    public void incrementTurnCount() { this.turnCount++; }</span>
+
+    /** Increments the total number of gems collected by the player. */
+<span class="fc" id="L192">    public void incrementGemsCollected() { this.gemsCollected++; }</span>
+
+    /**
+     * Returns how the game ended, or null while it is running.
+     *
+     * @return the current game outcome
+     */
+<span class="fc" id="L199">    public GameOutcome getOutcome() { return outcome; }</span>
+
+    /**
+     * Updates the game outcome and records the end timestamp if the game has finished.
+     *
+     * @param outcome the new {@link GameOutcome}
+     */
+    public void setOutcome(GameOutcome outcome) {
+        
+<span class="fc bfc" id="L208" title="All 4 branches covered.">        if (outcome != null &amp;&amp; this.endedAt == null) {</span>
+<span class="fc" id="L209">            this.outcome = outcome;</span>
+<span class="fc" id="L210">            this.endedAt = Instant.now();</span>
+        }
+<span class="fc" id="L212">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

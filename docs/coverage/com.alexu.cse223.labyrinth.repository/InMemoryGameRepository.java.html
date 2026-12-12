@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InMemoryGameRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.repository</a> &gt; <span class="el_source">InMemoryGameRepository.java</span></div><h1>InMemoryGameRepository.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.repository;
+
+import java.util.Optional;
+import org.springframework.stereotype.Repository;
+
+/**
+ * The Spring-managed {@link GameRepository}. It keeps nothing itself: every call goes to the
+ * {@link GameRegistry} Singleton. The facade depends only on the interface, so its tests can use
+ * a mock instead.
+ */
+@Repository
+public class InMemoryGameRepository implements GameRepository {
+
+    /** The single registry that really holds the games. */
+<span class="fc" id="L15">    private final GameRegistry registry = GameRegistry.getInstance();</span>
+
+    /**
+     * Creates the repository. Spring calls this once at start-up.
+     */
+<span class="fc" id="L20">    public InMemoryGameRepository() {</span>
+        // the registry field above is all the set-up needed
+<span class="fc" id="L22">    }</span>
+
+    @Override
+    public void save(LiveGame game) {
+<span class="fc" id="L26">        registry.put(game);</span>
+<span class="fc" id="L27">    }</span>
+
+    @Override
+    public Optional&lt;LiveGame&gt; find(String gameId) {
+<span class="fc" id="L31">        return registry.get(gameId);</span>
+    }
+
+    @Override
+    public void delete(String gameId) {
+<span class="fc" id="L36">        registry.remove(gameId);</span>
+<span class="fc" id="L37">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

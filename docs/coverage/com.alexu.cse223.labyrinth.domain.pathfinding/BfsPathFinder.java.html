@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BfsPathFinder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.pathfinding</a> &gt; <span class="el_source">BfsPathFinder.java</span></div><h1>BfsPathFinder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.pathfinding;
+
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+/**
+ * Breadth-first implementation of {@link PathFinder}. Every step costs the
+ * same, so the first time the search reaches the goal the path is a shortest
+ * one.
+ */
+public class BfsPathFinder implements PathFinder {
+
+    /** Creates a path search; it keeps no state, so one instance serves every game. */
+<span class="fc" id="L24">    public BfsPathFinder() {</span>
+<span class="fc" id="L25">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional&lt;List&lt;Position&gt;&gt; findPath(Position from, Position to, Predicate&lt;Position&gt; walkable) {
+<span class="fc" id="L30">        Objects.requireNonNull(from, &quot;from&quot;);</span>
+<span class="fc" id="L31">        Objects.requireNonNull(to, &quot;to&quot;);</span>
+<span class="fc" id="L32">        Objects.requireNonNull(walkable, &quot;walkable&quot;);</span>
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (from.equals(to)) {</span>
+<span class="fc" id="L35">            return Optional.of(List.of(from));</span>
+        }
+
+<span class="fc" id="L38">        Map&lt;Position, Position&gt; cameFrom = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L39">        Deque&lt;Position&gt; queue = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L40">        cameFrom.put(from, from);</span>
+<span class="fc" id="L41">        queue.add(from);</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        while (!queue.isEmpty()) {</span>
+<span class="fc" id="L44">            Position current = queue.poll();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            for (Direction direction : Direction.values()) {</span>
+<span class="fc" id="L46">                Position next = current.move(direction);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (cameFrom.containsKey(next)) {</span>
+<span class="fc" id="L48">                    continue;</span>
+                }
+<span class="fc" id="L50">                boolean isGoal = next.equals(to);</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">                if (!isGoal &amp;&amp; !walkable.test(next)) {</span>
+<span class="fc" id="L52">                    continue;</span>
+                }
+<span class="fc" id="L54">                cameFrom.put(next, current);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">                if (isGoal) {</span>
+<span class="fc" id="L56">                    return Optional.of(rebuild(cameFrom, from, to));</span>
+                }
+<span class="fc" id="L58">                queue.add(next);</span>
+            }
+<span class="fc" id="L60">        }</span>
+<span class="fc" id="L61">        return Optional.empty();</span>
+    }
+
+    private static List&lt;Position&gt; rebuild(Map&lt;Position, Position&gt; cameFrom, Position from, Position to) {
+<span class="fc" id="L65">        List&lt;Position&gt; path = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L66">        Position step = to;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        while (!step.equals(from)) {</span>
+<span class="fc" id="L68">            path.add(step);</span>
+<span class="fc" id="L69">            step = cameFrom.get(step);</span>
+        }
+<span class="fc" id="L71">        path.add(from);</span>
+<span class="fc" id="L72">        Collections.reverse(path);</span>
+<span class="fc" id="L73">        return path;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

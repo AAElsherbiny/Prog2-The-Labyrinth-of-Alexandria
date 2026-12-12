@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MoveContext.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">MoveContext.java</span></div><h1>MoveContext.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.random.RandomSource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+/**
+ * Everything a strategy may look at when moving one enemy. One parameter
+ * object, so adding a field later does not change every strategy.
+ *
+ * &lt;p&gt;The context holds a predicate and not the maze. The engine builds the
+ * predicate as &quot;the maze allows enemies here and no other enemy stands here&quot;,
+ * so the rule about where enemies may go is written once, outside the
+ * strategies.
+ *
+ * @param enemy    where the enemy stands now
+ * @param hero     where the hero stands now
+ * @param canEnter tells whether this enemy may step onto a cell, false for
+ *                 every cell outside the grid
+ * @param random   the only source of randomness a strategy may use
+ */
+public record MoveContext(Position enemy, Position hero, Predicate&lt;Position&gt; canEnter, RandomSource random) {
+
+    /**
+     * Checks that no component is null.
+     *
+     * @throws NullPointerException if any component is null
+     */
+<span class="fc" id="L33">    public MoveContext {</span>
+<span class="fc" id="L34">        Objects.requireNonNull(enemy, &quot;enemy&quot;);</span>
+<span class="fc" id="L35">        Objects.requireNonNull(hero, &quot;hero&quot;);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(canEnter, &quot;canEnter&quot;);</span>
+<span class="fc" id="L37">        Objects.requireNonNull(random, &quot;random&quot;);</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * Lists the neighbouring cells the enemy may step onto, in the fixed
+     * {@link Direction} declaration order, so the same situation always gives
+     * the same list.
+     *
+     * @return up to four positions, empty if the enemy is boxed in; never null
+     */
+    public List&lt;Position&gt; legalMoves() {
+<span class="fc" id="L48">        List&lt;Position&gt; moves = new ArrayList&lt;&gt;(Direction.values().length);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (Direction direction : Direction.values()) {</span>
+<span class="fc" id="L50">            Position next = enemy.move(direction);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (canEnter.test(next)) {</span>
+<span class="fc" id="L52">                moves.add(next);</span>
+            }
+        }
+<span class="fc" id="L55">        return moves;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

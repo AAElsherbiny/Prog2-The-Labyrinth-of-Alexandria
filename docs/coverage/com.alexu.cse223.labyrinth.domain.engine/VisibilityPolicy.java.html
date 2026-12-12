@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VisibilityPolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">VisibilityPolicy.java</span></div><h1>VisibilityPolicy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import com.alexu.cse223.labyrinth.domain.model.CellVisibility;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Decides what the player may see of each cell (fog-of-war, decisions F1 to F7). Used only when
+ * building DTOs; the engine's rules ignore it.
+ *
+ * &lt;p&gt;The vision area is a circle around the hero (see {@link #isWithinSight}). It does not matter
+ * whether a wall stands in between.
+ *
+ * &lt;p&gt;Owner: B.
+ */
+public class VisibilityPolicy {
+
+    private final int radius;
+
+    /**
+     * Creates a policy with the given vision radius.
+     *
+     * @param radius how many cells the hero sees in each straight direction; not negative.
+     *               With 0 the hero sees only her own cell.
+     * @throws IllegalArgumentException if {@code radius} is negative
+     */
+<span class="fc" id="L26">    public VisibilityPolicy(int radius) {</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (radius &lt; 0) {</span>
+<span class="fc" id="L28">            throw new IllegalArgumentException(&quot;radius must not be negative: &quot; + radius);</span>
+        }
+<span class="fc" id="L30">        this.radius = radius;</span>
+<span class="fc" id="L31">    }</span>
+
+    /**
+     * Returns the vision radius of this policy.
+     *
+     * @return the radius, 0 or more
+     */
+    public int radius() {
+<span class="fc" id="L39">        return radius;</span>
+    }
+
+    /**
+     * Returns the visibility of one cell in one game.
+     *
+     * &lt;p&gt;A cell inside the vision circle is VISIBLE even if it is not in the explored set yet. A
+     * cell outside it is EXPLORED when the session has recorded it in its explored set, and HIDDEN
+     * otherwise. The cell is not checked against the maze: a position off the grid is simply
+     * HIDDEN.
+     *
+     * @param session the game, whose hero position and explored set are read; never null
+     * @param cell    the cell to classify; never null
+     * @return VISIBLE within the radius, EXPLORED if seen before, otherwise HIDDEN
+     * @throws NullPointerException if {@code session} or {@code cell} is null
+     */
+    public CellVisibility visibilityOf(GameSession session, Position cell) {
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (isWithinSight(session.getHero().position(), cell, radius)) {</span>
+<span class="fc" id="L57">            return CellVisibility.VISIBLE;</span>
+        }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        return session.getExplored().contains(cell) ? CellVisibility.EXPLORED : CellVisibility.HIDDEN;</span>
+    }
+
+    /**
+     * Tells whether a cell lies inside the hero's lantern light: a circle of the
+     * given radius around the centre cell, measured between cell centres
+     * ({@code dx² + dy² &lt;= radius²}). Walls do not block the light (V1).
+     *
+     * &lt;p&gt;With radius 3 this lights 29 cells: every cell with
+     * {@code |dx| + |dy| &lt;= 3}, plus the four diagonals {@code (±2, ±2)}.
+     * Integers only, so there is no floating-point rounding at the edge.
+     *
+     * @param centre the hero's cell; must not be null
+     * @param cell   the cell to test; must not be null
+     * @param radius the vision radius in cells; must not be negative
+     * @return true if {@code cell} is within {@code radius} of {@code centre}
+     * @throws IllegalArgumentException if {@code radius} is negative
+     * @throws NullPointerException     if {@code centre} or {@code cell} is null
+     */
+    public static boolean isWithinSight(Position centre, Position cell, int radius) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (radius &lt; 0) {</span>
+<span class="fc" id="L80">            throw new IllegalArgumentException(&quot;radius must not be negative: &quot; + radius);</span>
+        }
+<span class="fc" id="L82">        int dx = cell.x() - centre.x();</span>
+<span class="fc" id="L83">        int dy = cell.y() - centre.y();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        return dx * dx + dy * dy &lt;= radius * radius;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

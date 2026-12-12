@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShortestPathChaseStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">ShortestPathChaseStrategy.java</span></div><h1>ShortestPathChaseStrategy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.pathfinding.PathFinder;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Hard level: hunts the hero through the maze along a shortest path,
+ * recomputed every turn.
+ *
+ * &lt;p&gt;The enemy takes the first step of the shortest path to the hero over the
+ * cells it may enter. It stays put when no path exists (decision R11 in
+ * DECISIONS.md) and when that first step is a cell it may not enter, for
+ * example a hero standing on the entrance. It never draws a random number.
+ */
+public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
+
+    private final PathFinder pathFinder;
+
+    /**
+     * Creates a path-following hunter.
+     *
+     * @param pathFinder the shared path search, never null
+     * @throws NullPointerException if {@code pathFinder} is null
+     */
+<span class="fc" id="L28">    public ShortestPathChaseStrategy(PathFinder pathFinder) {</span>
+<span class="fc" id="L29">        this.pathFinder = Objects.requireNonNull(pathFinder, &quot;pathFinder&quot;);</span>
+<span class="fc" id="L30">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Position nextPosition(MoveContext context) {
+<span class="fc" id="L35">        Objects.requireNonNull(context, &quot;context&quot;);</span>
+<span class="fc" id="L36">        Optional&lt;List&lt;Position&gt;&gt; path =</span>
+<span class="fc" id="L37">                pathFinder.findPath(context.enemy(), context.hero(), context.canEnter());</span>
+<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (path.isEmpty() || path.get().size() &lt; 2) {</span>
+<span class="fc" id="L39">            return context.enemy();</span>
+        }
+<span class="fc" id="L41">        Position step = path.get().get(1);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        return context.canEnter().test(step) ? step : context.enemy();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
