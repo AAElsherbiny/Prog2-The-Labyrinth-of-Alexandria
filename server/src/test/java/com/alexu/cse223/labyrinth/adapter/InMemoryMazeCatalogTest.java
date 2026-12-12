@@ -100,7 +100,7 @@ class InMemoryMazeCatalogTest {
 
         List<MazeSummary> summaries = shipped.list();
 
-        assertEquals(List.of("entrance-hall", "kom-el-shoqafa"), summaries.stream().map(MazeSummary::id).toList());
+        assertEquals(List.of("entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress"), summaries.stream().map(MazeSummary::id).toList());
         for (MazeSummary summary : summaries) {
             Maze maze = shipped.load(summary.id());
             assertEquals(maze.width(), summary.width());

@@ -24,21 +24,21 @@ class ShippedMazesTest {
     /** Most enemies a level asks for today (HARD, decision D4). */
     private static final int HARD_ENEMIES = 4;
 
-    /** Minimum spawn distance from the entrance, the value planned for application.properties. */
-    private static final int MIN_DISTANCE = 4;
+    /** Minimum spawn distance from the entrance, the value set in application.properties. */
+    private static final int MIN_DISTANCE = 6;
 
     private static Maze load(String id) {
         return TextMazeLoader.fromClasspath(id, new BfsPathFinder()).load();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa"})
+    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress"})
     void loadsFromTheClasspath(String id) {
         assertDoesNotThrow(() -> load(id));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa"})
+    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress"})
     void hasRoomForAHardLevelGame(String id) {
         Maze maze = load(id);
         EnemyPlacer placer = new EnemyPlacer(new BfsPathFinder(), MIN_DISTANCE);
@@ -47,7 +47,7 @@ class ShippedMazesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa"})
+    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress"})
     void enemiesCanReachEveryFloorCell(String id) {
         Maze maze = load(id);
         List<Position> floor = maze.positionsOf(CellType.FLOOR);
@@ -60,7 +60,7 @@ class ShippedMazesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa"})
+    @ValueSource(strings = {"entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress"})
     void wellsAndLoopholesSitInOpenAreas(String id) {
         Maze maze = load(id);
         for (CellType type : List.of(CellType.WELL, CellType.LOOPHOLE)) {

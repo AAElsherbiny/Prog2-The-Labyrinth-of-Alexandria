@@ -23,6 +23,10 @@ import java.util.Objects;
  */
 public class InMemoryMazeCatalog implements MazeCatalog {
 
+    /** Creates an empty catalogue; add mazes with {@code register}. */
+    public InMemoryMazeCatalog() {
+    }
+
     private record Entry(String name, Maze maze) {
     }
 
@@ -59,7 +63,9 @@ public class InMemoryMazeCatalog implements MazeCatalog {
      *
      * @param pathFinder the path search the text loader uses to check that every exit is
      *                   reachable, never null
-     * @return a catalogue with {@code entrance-hall} and {@code kom-el-shoqafa}
+     * @return a catalogue with {@code entrance-hall}, {@code kom-el-shoqafa},
+     *         {@code portus-magnus} and {@code qaitbay-fortress}, in that order; story mode gives
+     *         chapter i the i-th maze
      * @throws NullPointerException if {@code pathFinder} is null
      * @throws InvalidMazeException if a shipped maze file is missing or invalid
      */
@@ -69,7 +75,11 @@ public class InMemoryMazeCatalog implements MazeCatalog {
                 .register("entrance-hall", "Entrance Hall",
                         TextMazeLoader.fromClasspath("entrance-hall", pathFinder))
                 .register("kom-el-shoqafa", "Kom El-Shoqafa",
-                        TextMazeLoader.fromClasspath("kom-el-shoqafa", pathFinder));
+                        TextMazeLoader.fromClasspath("kom-el-shoqafa", pathFinder))
+                .register("portus-magnus", "Portus Magnus",
+                        TextMazeLoader.fromClasspath("portus-magnus", pathFinder))
+                .register("qaitbay-fortress", "Qaitbay Fortress",
+                        TextMazeLoader.fromClasspath("qaitbay-fortress", pathFinder));
     }
 
     /**
