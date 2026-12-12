@@ -13,6 +13,10 @@ import java.util.Objects;
  */
 public class RandomWalkStrategy implements EnemyMovementStrategy {
 
+    /** Creates a random walk; it keeps no state. */
+    public RandomWalkStrategy() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public Position nextPosition(MoveContext context) {

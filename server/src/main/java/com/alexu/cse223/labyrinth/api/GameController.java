@@ -74,11 +74,9 @@ public class GameController {
     /**
      * {@code POST /api/games}: starts a new game.
      *
-     * @param request player name, maze id, level id and optional seed; validated before the call
+     * @param request player name, maze id, level id and optional seed; validated before the call, so a blank required field gives 400
      * @return status 201 with the new state in the body and a {@code Location} header pointing to
      *         {@code /api/games/{id}}
-     * @throws org.springframework.web.bind.MethodArgumentNotValidException if a required field is
-     *         blank (mapped to 400)
      * @throws com.alexu.cse223.labyrinth.adapter.UnknownMazeException if the maze id is unknown
      *         (mapped to 400)
      * @throws com.alexu.cse223.labyrinth.domain.strategy.UnknownLevelException if the level id is

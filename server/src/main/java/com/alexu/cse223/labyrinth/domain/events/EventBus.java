@@ -14,6 +14,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class EventBus implements EventPublisher {
 
+    /** Creates a bus with no observers. */
+    public EventBus() {
+    }
+
     private static final System.Logger LOG = System.getLogger(EventBus.class.getName());
 
     private final CopyOnWriteArrayList<GameObserver> observers = new CopyOnWriteArrayList<>();

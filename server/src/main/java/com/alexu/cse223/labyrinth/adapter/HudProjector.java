@@ -20,15 +20,6 @@ import java.util.List;
  */
 public class HudProjector implements GameObserver {
 
-    /**
-     * Creates the projector with the game's starting values: 3 lives, turn 0, no gems, hero on
-     * the entrance.
-     *
-     * @param entrance the maze entrance; also where the hero returns after a life is lost
-     * @param exits    the maze exits, used for the compass; at least one
-     * @param level    the level id shown on the HUD
-     */
-
         //Things that never change during a game ----
         private final Position entrance;
         private final List<Position> exits;
@@ -41,6 +32,14 @@ public class HudProjector implements GameObserver {
         private int gemsCollected;
         private String status;
 
+    /**
+     * Creates the projector with the game's starting values: 3 lives, turn 0, no gems, hero on
+     * the entrance.
+     *
+     * @param entrance the maze entrance; also where the hero returns after a life is lost
+     * @param exits    the maze exits, used for the compass; at least one
+     * @param level    the level id shown on the HUD
+     */
     public HudProjector(Position entrance, List<Position> exits, String level) {
         //Remember the fixed facts about this game
         this.entrance = entrance;
