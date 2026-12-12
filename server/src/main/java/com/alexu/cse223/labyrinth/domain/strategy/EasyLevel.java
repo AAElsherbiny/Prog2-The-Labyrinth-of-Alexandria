@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 @Order(1)
 public class EasyLevel implements LevelDefinition {
 
+    /** Creates the Easy level; Spring calls this once at start-up. */
+    public EasyLevel() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public String id() {

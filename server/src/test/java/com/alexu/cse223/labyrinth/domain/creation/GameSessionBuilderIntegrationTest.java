@@ -41,7 +41,7 @@ class GameSessionBuilderIntegrationTest {
 
     private static final PathFinder PATH_FINDER = new BfsPathFinder();
     private static final InMemoryMazeCatalog CATALOG = InMemoryMazeCatalog.withShippedMazes(PATH_FINDER);
-    private static final List<String> MAZE_IDS = List.of("entrance-hall", "kom-el-shoqafa");
+    private static final List<String> MAZE_IDS = List.of("entrance-hall", "kom-el-shoqafa", "portus-magnus", "qaitbay-fortress");
     private static final GameSettings SETTINGS = new GameSettings(0.15, 3, 4, 5, 3);
     private static final int MIN_DISTANCE = SETTINGS.enemyMinDistanceFromEntrance();
 

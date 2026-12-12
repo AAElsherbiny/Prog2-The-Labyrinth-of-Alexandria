@@ -5,7 +5,14 @@ package com.alexu.cse223.labyrinth.domain.model;
  * and (0,0) is the top-left cell, so UP means y-1.
  */
 public enum Direction {
-    UP(0, -1), DOWN(0, 1), LEFT(-1, 0), RIGHT(1, 0);
+    /** One row up (y - 1). */
+    UP(0, -1),
+    /** One row down (y + 1). */
+    DOWN(0, 1),
+    /** One column left (x - 1). */
+    LEFT(-1, 0),
+    /** One column right (x + 1). */
+    RIGHT(1, 0);
 
     private final int dx;
     private final int dy;
@@ -15,9 +22,17 @@ public enum Direction {
         this.dy = dy;
     }
 
-    /** @return the change in x for one step in this direction (-1, 0 or 1) */
+    /**
+     * Returns the horizontal part of the step.
+     *
+     * @return the change in x for one step in this direction (-1, 0 or 1)
+     */
     public int dx() { return dx; }
 
-    /** @return the change in y for one step in this direction (-1, 0 or 1) */
+    /**
+     * Returns the vertical part of the step.
+     *
+     * @return the change in y for one step in this direction (-1, 0 or 1)
+     */
     public int dy() { return dy; }
 }

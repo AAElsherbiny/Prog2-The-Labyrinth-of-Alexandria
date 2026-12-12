@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TurnEventLog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">TurnEventLog.java</span></div><h1>TurnEventLog.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameObserver;
+import java.util.List;
+import java.util.ArrayList;
+
+/**
+ * Observer that collects the events of the current turn, so a move can return them
+ * (&quot;GameStateDto + events of the turn&quot;, spec 3.1).
+ */
+public class TurnEventLog implements GameObserver {
+    /** The events received since the last drain()&quot;which make the list empty&quot;, in arrival order. */
+<span class="fc" id="L14">    private final List&lt;DomainEvent&gt; events = new ArrayList&lt;&gt;();</span>
+    /**
+     * Creates an empty log.
+     */
+<span class="fc" id="L18">    public TurnEventLog() {</span>
+        // the list above starts empty; nothing else to set up
+<span class="fc" id="L20">    }</span>
+
+    /**
+     * put the event at the end of the list.
+     *
+     * @param event the published event
+     */
+    @Override
+    public void onEvent(DomainEvent event) {
+<span class="fc" id="L29">        events.add(event);</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * when the turn is over, return the events and empty the list for the next turn.
+     *
+     * @return the events in the order they were published; empty if none
+     */
+    public List&lt;DomainEvent&gt; drain() {
+<span class="fc" id="L38">        List&lt;DomainEvent&gt; thisTurn = List.copyOf(events); //make a copy of the list so we can return it without exposing our own list</span>
+<span class="fc" id="L39">        events.clear(); //empty our own list for the next turn</span>
+<span class="fc" id="L40">        return thisTurn;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

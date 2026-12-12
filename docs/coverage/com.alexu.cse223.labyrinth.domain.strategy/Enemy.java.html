@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Enemy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">Enemy.java</span></div><h1>Enemy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.Objects;
+
+/**
+ * One enemy: where it stands and the strategy that decides how it moves.
+ *
+ * &lt;p&gt;The enemy only holds state. It does not check walls, other enemies or the
+ * hero: the turn engine decides legality and then calls {@link #moveTo}. Its
+ * strategy is fixed when it is created, so the level is chosen once and never
+ * changes during a game.
+ *
+ * &lt;p&gt;The class lives in the {@code strategy} package, next to
+ * {@link EnemyMovementStrategy}, so that {@code model} never depends on
+ * {@code strategy} (which already depends on {@code model}).
+ */
+public class Enemy {
+
+    private final Position start;
+    private Position position;
+    private final EnemyMovementStrategy strategy;
+
+    /**
+     * Creates an enemy.
+     *
+     * @param start    the cell the enemy begins on, never null
+     * @param strategy decides this enemy's moves for the whole game, never null
+     * @throws NullPointerException if any argument is null
+     */
+<span class="fc" id="L31">    public Enemy(Position start, EnemyMovementStrategy strategy) {</span>
+<span class="fc" id="L32">        this.start = Objects.requireNonNull(start, &quot;start&quot;);</span>
+<span class="fc" id="L33">        this.position = start;</span>
+<span class="fc" id="L34">        this.strategy = Objects.requireNonNull(strategy, &quot;strategy&quot;);</span>
+<span class="fc" id="L35">    }</span>
+
+    /**
+     * Returns where the enemy stands.
+     *
+     * @return the cell the enemy stands on now, never null
+     */
+    public Position position() {
+<span class="fc" id="L43">        return position;</span>
+    }
+
+    /**
+     * Places the enemy on a cell without any rule checks; the engine decides
+     * whether the move is legal.
+     *
+     * @param target the new cell, never null
+     * @throws NullPointerException if {@code target} is null
+     */
+    public void moveTo(Position target) {
+<span class="fc" id="L54">        this.position = Objects.requireNonNull(target, &quot;target&quot;);</span>
+<span class="fc" id="L55">    }</span>
+
+    /** Puts the enemy back on the cell it started the game on. */
+    public void resetToStart() {
+<span class="fc" id="L59">        this.position = start;</span>
+<span class="fc" id="L60">    }</span>
+
+    /**
+     * Returns how this enemy chooses its moves.
+     *
+     * @return the strategy that moves this enemy, never null
+     */
+    public EnemyMovementStrategy strategy() {
+<span class="fc" id="L68">        return strategy;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

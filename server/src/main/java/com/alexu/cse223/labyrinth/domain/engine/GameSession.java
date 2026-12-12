@@ -94,43 +94,95 @@ public class GameSession {
 
     }
 
-    /** @return the unique session ID */
+    /**
+     * Returns the id under which this game is stored.
+     *
+     * @return the unique session ID
+     */
     public String getGameId() { return gameId; }
 
-    /** @return the maze for this session */
+    /**
+     * Returns the terrain this game is played on.
+     *
+     * @return the maze for this session
+     */
     public Maze getMaze() { return maze; }
 
-    /** @return the hero entity */
+    /**
+     * Returns the hero, who holds the current position and lives.
+     *
+     * @return the hero entity
+     */
     public Hero getHero() { return hero; }
 
-    /** @return the ordered list of enemies */
+    /**
+     * Returns the enemies in the order in which they move.
+     *
+     * @return the ordered list of enemies
+     */
     public List<Enemy> getEnemies() { return enemies; }
 
-    /** @return the set of positions currently holding a gem */
+    /**
+     * Returns the gems on the board; the engine adds to and removes from this set.
+     *
+     * @return the set of positions currently holding a gem
+     */
     public Set<Position> getGems() { return gems; }
 
-    /** @return the set of positions revealed under fog-of-war */
+    /**
+     * Returns the cells the player has seen; the exploration tracker adds to this set.
+     *
+     * @return the set of positions revealed under fog-of-war
+     */
     public Set<Position> getExplored() { return explored; }
 
-    /** @return the random source for this session */
+    /**
+     * Returns the one source of randomness of this game.
+     *
+     * @return the random source for this session
+     */
     public RandomSource getRandomSource() { return randomSource; }
 
-    /** @return the random seed used for deterministic replay */
+    /**
+     * Returns the seed, which a restart reuses so the game replays identically.
+     *
+     * @return the random seed used for deterministic replay
+     */
     public long getSeed() { return seed; }
 
-    /** @return the difficulty level of this session */
+    /**
+     * Returns the id of the level chosen at the start.
+     *
+     * @return the difficulty level of this session
+     */
     public String getLevel() { return level; }
 
-    /** @return the timestamp when the game started */
+    /**
+     * Returns when the game was created, the start of the elapsed time.
+     *
+     * @return the timestamp when the game started
+     */
     public Instant getStartedAt() { return startedAt; }
 
-    /** @return the timestamp when the game ended, or null if still in progress */
+    /**
+     * Returns when the game was won or lost, the end of the elapsed time.
+     *
+     * @return the timestamp when the game ended, or null if still in progress
+     */
     public Instant getEndedAt() { return endedAt; }
 
-    /** @return the number of valid turns taken so far */
+    /**
+     * Returns how many turns have been played; rejected moves do not count.
+     *
+     * @return the number of valid turns taken so far
+     */
     public int getTurnCount() { return turnCount; }
 
-    /** @return the total number of gems collected so far */
+    /**
+     * Returns how many gems the hero has picked up, including at the life cap.
+     *
+     * @return the total number of gems collected so far
+     */
     public int getGemsCollected() { return gemsCollected; }
 
     /** Increments the turn counter by one after a valid hero move. */
@@ -139,7 +191,11 @@ public class GameSession {
     /** Increments the total number of gems collected by the player. */
     public void incrementGemsCollected() { this.gemsCollected++; }
 
-    /** @return the current game outcome */
+    /**
+     * Returns how the game ended, or null while it is running.
+     *
+     * @return the current game outcome
+     */
     public GameOutcome getOutcome() { return outcome; }
 
     /**

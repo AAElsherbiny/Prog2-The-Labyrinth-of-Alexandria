@@ -30,6 +30,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /** Creates the handler; Spring calls this once at start-up. */
+    public GlobalExceptionHandler() {
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**

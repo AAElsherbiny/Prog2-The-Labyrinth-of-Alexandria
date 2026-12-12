@@ -6,7 +6,12 @@ Where the spec is silent, we decide. Every decision is recorded here so the code
 
 Status values: **Agreed** (team accepted), **Open** (needs an owner and a date), **Proposed** (written down from the code or from the Milestone 3 review; the team confirms it at the next check-in and then marks it Agreed, or changes the code), **Superseded** (replaced by the row named in it).
 
-### Changes in this revision (clean-up and review of this file against the code, 11 Dec 2026)
+### Changes in this revision (DTO/Assembler pattern, 13 Dec 2026, by B)
+
+- Pattern table (section 6): `GameStateAssembler` moved from Adapter to a new DTO/Assembler row (optional pattern, spec 4). Javadoc only; no code, rule, API or DTO change.
+- **Section 7:** closed the Singleton row (explained in the report), TH13 (`intro.mp4` is in the client), the sequence diagrams, `docs/javadoc/` and `docs/coverage/`, the report and the README team table. Rows marked Proposed still need the team's confirmation.
+
+### Changes in the previous revision (clean-up and review of this file against the code, 11 Dec 2026)
 
 - **Clean-up:** removed code nothing used. `StartScreenComponent` (replaced by NM2/NM1), `MazeBoardComponent` and `board-cells.ts` (replaced by `MazeViewComponent`, see the note under 4g), the theme picker's unused "buttons" look, four lighthouse drawings that were never drawn, `TextMazeLoader.fromFile` (the mazes load from the classpath), the toolchain `SmokeTest`, and `Hero.VISION_RADIUS` / `Hero.visionRadius()` (the unused second copy of the vision radius named in the note on F2). No behaviour change.
 - **C5:** `jacoco.minimum` raised to 0.80 (spec 5). Line coverage is 99.4 %.
@@ -127,7 +132,7 @@ Nothing that was Agreed has been silently changed. New rows are marked **Propose
 | R14 | Remaining steps after the game ends | Once a turn ends the game as WON or LOST, enemies do not move and no gem spawns | Agreed |
 | R15 | Illegal move (WALL or off the grid) | Rejected, consumes no turn, publishes no event | Agreed |
 | R16 | Hero steps onto a gem that an enemy is standing on (possible because of R5) | The cell effect comes first, then the contact: the gem is collected (`GemCollected`, +1 life up to the cap), then the hero loses a life and goes back to the entrance (`LifeLost`). Below the cap the lives end where they started | Proposed (this is what `TurnEngine` does) |
-| R17 | Where enemies may start | On a FLOOR cell at least `labyrinth.enemy-min-distance-from-entrance` (default 4) **Manhattan** steps from the entrance, plus rule 3 of "Stuck enemies" below. Too few such cells: `IllegalStateException` (HTTP 500) | Proposed (as implemented in `EnemyPlacer`) |
+| R17 | Where enemies may start | On a FLOOR cell at least `labyrinth.enemy-min-distance-from-entrance` (agreed value: 6) **Manhattan** steps from the entrance, plus rule 3 of "Stuck enemies" below. Too few such cells: `IllegalStateException` (HTTP 500) | Agreed (6) |
 | R18 | Cells where the hero cannot be caught | Because enemies stand only on FLOOR (R6, R7), the hero is safe while standing on the ENTRANCE or on a loophole she just arrived at. This follows from the rules; it is not a bug. Say so in the Q&A if asked | Proposed |
 
 ### Enemy walkability (single source of truth)
@@ -214,7 +219,7 @@ The server decides what the player can see. The client only draws what it receiv
 | M4 | Parsing strictness | No blank lines, no trailing spaces, no comments. One final newline (and Windows line endings) is allowed. Border walls are customary but not required | Agreed |
 | M5 | Enemy-walkable region check (see "Stuck enemies" in section 2) | Does it live in `TextMazeLoader` or in a separate validation step? Enemies cannot use loopholes, so it is a different rule from M2 | **Open** |
 
-> **Proposed resolution of M5:** a separate step, not the loader. The loader checks the hero's rule (M2) only, so a maze format adapter never needs to know about enemies. The enemy rule is checked twice: at build time by `ShippedMazesTest` (every FLOOR cell enemy-connected, room for a HARD game at distance 4) and at game start by `EnemyPlacer` (rule 3). Any maze added to the catalogue must be added to `ShippedMazesTest`'s list.
+> **Proposed resolution of M5:** a separate step, not the loader. The loader checks the hero's rule (M2) only, so a maze format adapter never needs to know about enemies. The enemy rule is checked twice: at build time by `ShippedMazesTest` (every FLOOR cell enemy-connected, room for a HARD game at distance 6) and at game start by `EnemyPlacer` (rule 3). Any maze added to the catalogue must be added to `ShippedMazesTest`'s list.
 
 ---
 
@@ -229,7 +234,7 @@ The server decides what the player can see. The client only draws what it receiv
 | B1 | Builder defaults | Seed: `System.nanoTime()` (the facade always passes one, so restart can reuse it); game id: a random UUID; random source: seeded from the seed; enemy count: the level's own | Agreed |
 | B2 | Build order | Random source, then the hero on the entrance, then the enemies from `EnemyFactory`, then the session. The same seed therefore always makes the same draws | Agreed |
 | B3 | Gem settings | Not part of the builder. Gem probability and the gem limit belong to `GemSpawner` | Agreed |
-| B4 | Maze catalogue | A maze is read once, when it is registered, and the immutable `Maze` is shared by every game. A broken maze file stops the server at start-up. Ids: `entrance-hall`, `kom-el-shoqafa`. An unknown id is `UnknownMazeException` (HTTP 400) | Agreed |
+| B4 | Maze catalogue | A maze is read once, when it is registered, and the immutable `Maze` is shared by every game. A broken maze file stops the server at start-up. Ids: `entrance-hall`, `kom-el-shoqafa`, `portus-magnus`, `qaitbay-fortress`. An unknown id is `UnknownMazeException` (HTTP 400) | Agreed |
 
 ---
 
@@ -393,7 +398,7 @@ A theme changes how the game **looks**, never what happens in it. Nothing in thi
 | ST4 | Losing a chapter | Only that chapter is replayed (`POST /games/{id}/restart`, same seed, R9) | Proposed |
 | ST5 | Story score | The sum of the four chapters' scores, plus a per-chapter breakdown on the victory page. The client adds up the `ScoreDto`s the server sent; it computes no score itself | Proposed (built 10 Dec: the last chapter's end panel shows the totals and a line per chapter) |
 | ST6 | Between chapters | Escaping a chapter leads into the entrance of the next one: the end panel offers "Next chapter", then a title card ("Chapter III · The Sunken Alexandria" and a line of story) shows for at least 2.6 s while the next game starts, and the game opens at its entrance. A lost chapter offers Try again (ST4) or Leave story. The last escape shows the whole story's score on the end panel ("Out of the labyrinth") | Proposed (built 10 Dec; a fuller victory scene with the lighthouse is not built) |
-| ST7 | Which maze each chapter uses | Not decided: we ship two mazes today. Options: four new mazes (one per chapter), or the two existing ones twice. Mazes stay theme-free either way (TH1). **Until decided, the code uses the second option:** chapter i plays the i-th maze of `GET /mazes`, going round (`StoryService.request`); four new mazes would need no client change | **Open** |
+| ST7 | Which maze each chapter uses | One maze per chapter: 1 `entrance-hall`, 2 `kom-el-shoqafa`, 3 `portus-magnus`, 4 `qaitbay-fortress`. Chapter i plays the i-th maze of `GET /mazes` (`StoryService.request`), so the order of registration in `InMemoryMazeCatalog` decides it. Mazes stay theme-free (TH1) | Agreed |
 | ST8 | Where story progress lives | In the client only, for the tab's life (`sessionStorage`): player name, chapter, the chapter's game id, and the scores the server sent for chapters won. A reload of the game page keeps the story (S7); closing the tab ends it. The server knows nothing of stories | Proposed (10 Dec) |
 | GP1 | How the new pages reach the game | Through `GamePort` (lists, start a game that the store then holds, and the stream of the server's events for EG6), injected with the `GAME_PORT` token. The real app provides it with a few lines over `GameApiService` and `GameStore.start`; tests and the preview provide fakes. Pattern: Adapter | Proposed (10 Dec) |
 
@@ -447,7 +452,8 @@ Not yet in this table: the story secrets and achievements (EG1 to EG7), the paus
 | Facade | `GameFacade` | C | REST controllers stay thin and talk only to the facade | As planned (`GameFacadeImpl`); also client side `GameApiService` (K2) |
 | Factory | enemy, gem and tile creation | D | A new enemy or tile type is created in one place | `LevelDefinition.newStrategy()` (Factory Method) and `EnemyFactory`. There is no gem or tile factory: gems are `Position`s, tiles are `CellType`s |
 | Builder | `Maze` / `GameSession` builder | B | Many optional parts (size, seed, gem rate, enemy count) without huge constructors | `GameSessionBuilder` only (gem rate stays in `GemSpawner`, B3) |
-| Adapter | second maze format (plain-text grid) to `MazeSource` | B | A new maze format needs no change to the loader | Only one maze format exists, so the "second format" adapter was not built. Honest adapters in the code: `EventDtoMapper` (events → `EventDto`), `GameStateAssembler` (session → `GameStateDto`), `HudProjector` (events → `HudDto`, the spec's own example); `TextMazeLoader implements MazeSource`. Proposed: name these in the report |
+| Adapter | second maze format (plain-text grid) to `MazeSource` | B | A new maze format needs no change to the loader | Only one maze format exists, so the "second format" adapter was not built. Honest adapters in the code: `EventDtoMapper` (events → `EventDto`), `HudProjector` (events → `HudDto`, the spec's own example); `TextMazeLoader implements MazeSource`. `GameStateAssembler` moved to DTO/Assembler (13 Dec). Proposed: name these in the report |
+| DTO/Assembler (optional, spec 4) | `GameStateAssembler` + the records in `api.dto` | B | A new JSON field or a change to fog needs no change to `GameSession` or the engine; a rename in the domain does not break the client | `GameStateAssembler.toDto(LiveGame)` reads session, maze, hero, enemies and gems and builds one `GameStateDto`, applying fog (F7). Proposed (13 Dec, by B) |
 
 Client-side, optional (section 4j, TH16): Strategy (`BoardRenderer`, `TilePainter`, `ThemeKit3D`), Factory (`createBoardRenderer`, `painterFor`, `kitFor`) for the themes and views, and Adapter (`GamePort`, GP1) for the new pages. They earn no points in the table above but answer "what change is cheap?": a new theme or a new view touches no existing renderer.
 
@@ -460,21 +466,15 @@ Client-side, optional (section 4j, TH16): Strategy (`BoardRenderer`, `TilePainte
 | M5: where the enemy-walkable region check lives (loader or separate step). A proposal is under M5 | D with B | next check-in |
 | S5 vs `GameStore.move`: B proposes changing S5 to match the store (see S5) now that the end panel covers the maze | D with A | next check-in |
 | S9: one move in flight at a time | A | next check-in |
-| Singleton row: catalogue inside `GameRegistry` or explained in the report | A | before the report |
 | Confirm every row marked Proposed, including all of section 4j and the changed V1 | team | next check-in |
-| ST7: which maze each story chapter uses (new mazes or the existing two). Story mode is built with the second option meanwhile | B with team | before submission |
 | NM2, NM1, U7, S8: D to review the new start page, "choose a maze" page, end panel and look (`StartScreenComponent` was retired 11 Dec; its rules live in NM1's page) | D | with the merge |
-| TH13: the intro film. Ship `assets/intro/intro.mp4` (who makes it?) or keep the text version | team | before submission |
 | TH10: licence and source link for every character, sprite sheet and model; credit them in the README | B | before submission |
 | TH8: add enemy ids to the state DTO for smooth enemy movement (a DTO change, MB8), or keep jumping | B with D | after the four themes |
 | MB6: a legend for the new maze view, or drop MB6 | B | with the restyled game page |
 | HUD1 to HUD5: A to review the rewritten `HudComponent` (it keeps the `hud` input and the `events$` flash) | A | with the merge |
 | EG2, EG7: D to review the two lines added to the game page for story secrets | D | with the merge |
 | S13, S14: D to review the pause menu and full screen on the game page. Should the server's clock stop while paused? (needs an API change) | D with team | next check-in |
-| Sequence diagrams (spec 6.2): only "a move that collects a gem" (B) exists. Still needed: **start a game**, and **a move that triggers a life loss and a HUD update**, each crossing Angular service → controller → facade → engine → strategy/observer → DTO; plus PNG exports in `docs/uml/sequence-diagrams/` | A, C, D (one section each in `docs/uml/sequence-diagrams.md`) | before submission |
-| `docs/javadoc/` and `docs/coverage/` are empty (spec 7.2). Generate and copy them in: `./mvnw javadoc:javadoc` (output `server/target/reports/apidocs`) and `./mvnw verify` (output `server/target/site/jacoco`) | C | with the final build |
-| `docs/report.pdf` (spec 6.5): design, the pattern table of section 6 with class names, coverage figure, architecture, assumptions, contribution statement (section 5b) | team | before submission |
-| README: the team table and the video link (spec 7.2) | team | before submission |
+| README: the video link (spec 7.2) | team | before submission |
 
 ---
 

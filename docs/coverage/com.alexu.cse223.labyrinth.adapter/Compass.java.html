@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Compass.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">Compass.java</span></div><h1>Compass.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.List;
+
+/**
+ * Works out where the HUD's compass arrow points: towards the nearest exit,
+ * measured as a straight line (decision D3).
+ *
+ * &lt;p&gt;Remember that y grows downward in our grid, so &quot;north&quot; means a smaller y.
+ */
+public final class Compass {
+
+    /** The 8 direction names, in the order of the 45-degree slices, starting at east. */
+<span class="fc" id="L15">    private static final String[] NAMES = {&quot;E&quot;, &quot;NE&quot;, &quot;N&quot;, &quot;NW&quot;, &quot;W&quot;, &quot;SW&quot;, &quot;S&quot;, &quot;SE&quot;};</span>
+
+    /** Nobody needs a Compass object: all its methods are static. */
+    private Compass() {
+    }
+
+    /**
+     * Finds the exit closest to the hero in a straight line.
+     *
+     * @param hero  where the hero stands
+     * @param exits the maze's exits; must not be empty
+     * @return the nearest exit; if two are equally near, the first one in the list
+     */
+    public static Position nearestExit(Position hero, List&lt;Position&gt; exits) {
+<span class="fc" id="L29">        Position best = exits.get(0);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (Position exit : exits) {</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if (squaredDistance(hero, exit) &lt; squaredDistance(hero, best)) {</span>
+<span class="fc" id="L32">                best = exit;</span>
+            }
+<span class="fc" id="L34">        }</span>
+<span class="fc" id="L35">        return best;</span>
+    }
+
+    /**
+     * Returns the angle of the arrow from one cell to another.
+     *
+     * @param from the start cell (the hero)
+     * @param to   the target cell (the exit)
+     * @return degrees from 0 to below 360: 0 = east, 90 = north, 180 = west, 270 = south
+     */
+    public static double degrees(Position from, Position to) {
+<span class="fc" id="L46">        int right = to.x() - from.x();         //how far right; negative means left, so east is 0 degrees, west is 180</span>
+<span class="fc" id="L47">        int up = -(to.y() - from.y());        // how far up; negative means down, so north is 90 degrees, south is 270</span>
+<span class="fc" id="L48">        double angle = Math.toDegrees(Math.atan2(up, right));</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (angle &lt; 0) {</span>
+<span class="fc" id="L50">            angle = angle + 360;              // atan2 gives -180..180; we want 0..360</span>
+        }
+<span class="fc" id="L52">        return angle;</span>
+    }
+
+    /**
+     * Returns the 8-direction name of the arrow from one cell to another.
+     *
+     * @param from the start cell (the hero)
+     * @param to   the target cell (the exit)
+     * @return &quot;N&quot;, &quot;NE&quot;, &quot;E&quot;, &quot;SE&quot;, &quot;S&quot;, &quot;SW&quot;, &quot;W&quot; or &quot;NW&quot;;
+     *         null if both cells are the same (the hero is on the exit)
+     */
+    public static String bearing(Position from, Position to) {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (from.equals(to)) {</span>
+<span class="fc" id="L65">            return null;</span>
+        }
+        //From angle to name. The circle has 8 slices of 45° each. 
+        // Dividing the angle by 45 and rounding gives a slice number 
+        // from 0 to 7 which is the index of the name in NAMES. 
+        // and The modulo 8 is just in case rounding gives 8.
+<span class="fc" id="L71">        int slice = (int) Math.round(degrees(from, to) / 45) % 8;</span>
+<span class="fc" id="L72">        return NAMES[slice];</span>
+    }
+
+    /** Distance squared: enough to compare distances, and no square root needed. */
+    private static int squaredDistance(Position a, Position b) {
+<span class="fc" id="L77">        int dx = a.x() - b.x();</span>
+<span class="fc" id="L78">        int dy = a.y() - b.y();</span>
+<span class="fc" id="L79">        return dx * dx + dy * dy;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStateDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api.dto</a> &gt; <span class="el_source">GameStateDto.java</span></div><h1>GameStateDto.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api.dto;
+
+import java.util.List;
+
+/**
+ * Everything the client needs to draw a game, after fog-of-war has been applied.
+ *
+ * &lt;p&gt;Owner: B. Field names become JSON keys the Angular client reads: change them only with the
+ * whole team's agreement.
+ *
+ * @param gameId        id to use in later requests
+ * @param playerName    the player's name
+ * @param mazeId        id of the maze being played
+ * @param level         the level id, for example {@code &quot;HARD&quot;}
+ * @param width         number of columns
+ * @param height        number of rows
+ * @param cells         every cell, row by row
+ * @param hero          the hero's position
+ * @param lives         lives left, 0 to 5
+ * @param turn          turns taken so far, 0 before the first move
+ * @param gemsCollected gems picked up so far
+ * @param enemies       positions of enemies on VISIBLE cells only
+ * @param gems          positions of gems on VISIBLE cells only
+ * @param status        {@code &quot;RUNNING&quot;}, {@code &quot;WON&quot;} or {@code &quot;LOST&quot;}
+ * @param score         the final score, or null while the game is running
+ */
+<span class="fc" id="L27">public record GameStateDto(</span>
+        String gameId,
+        String playerName,
+        String mazeId,
+        String level,
+        int width,
+        int height,
+        List&lt;CellDto&gt; cells,
+        PositionDto hero,
+        int lives,
+        int turn,
+        int gemsCollected,
+        List&lt;PositionDto&gt; enemies,
+        List&lt;PositionDto&gt; gems,
+        String status,
+        ScoreDto score) {
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

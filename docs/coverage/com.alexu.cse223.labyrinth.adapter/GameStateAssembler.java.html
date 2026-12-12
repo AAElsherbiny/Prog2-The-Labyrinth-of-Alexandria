@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStateAssembler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">GameStateAssembler.java</span></div><h1>GameStateAssembler.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import com.alexu.cse223.labyrinth.api.dto.CellDto;
+import com.alexu.cse223.labyrinth.api.dto.GameStateDto;
+import com.alexu.cse223.labyrinth.api.dto.PositionDto;
+import com.alexu.cse223.labyrinth.api.dto.ScoreDto;
+import com.alexu.cse223.labyrinth.domain.engine.GameSession;
+import com.alexu.cse223.labyrinth.domain.engine.VisibilityPolicy;
+import com.alexu.cse223.labyrinth.domain.model.CellVisibility;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.strategy.Enemy;
+import com.alexu.cse223.labyrinth.repository.LiveGame;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Assembler (DTO/Assembler pattern) at the API boundary: reads a live game, which is a group of
+ * domain objects ({@code GameSession} with its {@code Maze}, {@code Hero}, enemies and gems), and
+ * puts together the one flat {@link GameStateDto} the client receives. On the way it applies
+ * fog-of-war, so hidden enemies, gems and cells are never sent.
+ *
+ * &lt;p&gt;What varies is the shape of the data the client needs (fog, score, cell order), which changes
+ * for screen reasons, while the domain changes for rule reasons. The assembler keeps the two apart:
+ * a new JSON field never touches {@code GameSession}, a rename inside the domain never breaks the
+ * client, and fog never leaks into the engine (DECISIONS F7). The domain objects themselves are
+ * never returned to the client, because that would send the whole maze.
+ *
+ * &lt;p&gt;It reads state and decides nothing: the result is a snapshot that shares no mutable state
+ * with the game, so changing it changes nothing in the game. It is not an Adapter, because it does
+ * not make one interface look like another; it combines many objects into one. The adapters in
+ * this package are {@link EventDtoMapper} and {@link HudProjector}.
+ *
+ * &lt;p&gt;Owner: B.
+ */
+public class GameStateAssembler {
+
+    private static final String RUNNING = &quot;RUNNING&quot;;
+
+    private final VisibilityPolicy visibility;
+
+    /**
+     * Creates an assembler that uses the given policy to hide cells.
+     *
+     * @param visibility decides what the player may see, never null
+     * @throws NullPointerException if {@code visibility} is null
+     */
+<span class="fc" id="L53">    public GameStateAssembler(VisibilityPolicy visibility) {</span>
+<span class="fc" id="L54">        this.visibility = Objects.requireNonNull(visibility, &quot;visibility&quot;);</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * Builds the client view of a game.
+     *
+     * &lt;ul&gt;
+     *   &lt;li&gt;{@code cells} holds one entry per maze cell in row-major order; the type is null on
+     *       HIDDEN cells.&lt;/li&gt;
+     *   &lt;li&gt;{@code enemies} and {@code gems} list only those standing on VISIBLE cells; gems are
+     *       sorted by row, then column, so the JSON is stable.&lt;/li&gt;
+     *   &lt;li&gt;{@code hero} is always included, because the hero's cell is always VISIBLE.&lt;/li&gt;
+     *   &lt;li&gt;{@code status} is {@code RUNNING}, {@code WON} or {@code LOST}.&lt;/li&gt;
+     *   &lt;li&gt;{@code score} is null while the game runs and filled in once it has ended.&lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * @param game the live game, never null
+     * @return a new DTO that shares no mutable state with the game
+     * @throws NullPointerException if {@code game} is null
+     */
+    public GameStateDto toDto(LiveGame game) {
+<span class="fc" id="L75">        GameSession session = game.session();</span>
+<span class="fc" id="L76">        Maze maze = session.getMaze();</span>
+<span class="fc" id="L77">        Hero hero = session.getHero();</span>
+
+<span class="fc" id="L79">        List&lt;CellDto&gt; cells = new ArrayList&lt;&gt;(maze.width() * maze.height());</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (int y = 0; y &lt; maze.height(); y++) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            for (int x = 0; x &lt; maze.width(); x++) {</span>
+<span class="fc" id="L82">                Position cell = new Position(x, y);</span>
+<span class="fc" id="L83">                CellVisibility seen = visibility.visibilityOf(session, cell);</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                String type = seen == CellVisibility.HIDDEN ? null : maze.cellAt(cell).name();</span>
+<span class="fc" id="L85">                cells.add(new CellDto(x, y, seen, type));</span>
+            }
+        }
+
+<span class="fc" id="L89">        List&lt;PositionDto&gt; enemies = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (Enemy enemy : session.getEnemies()) {</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (isVisible(session, enemy.position())) {</span>
+<span class="fc" id="L92">                enemies.add(toDto(enemy.position()));</span>
+            }
+<span class="fc" id="L94">        }</span>
+
+<span class="fc" id="L96">        List&lt;PositionDto&gt; gems = session.getGems().stream()</span>
+<span class="fc" id="L97">                .filter(gem -&gt; isVisible(session, gem))</span>
+<span class="fc" id="L98">                .sorted(Comparator.comparingInt(Position::y).thenComparingInt(Position::x))</span>
+<span class="fc" id="L99">                .map(GameStateAssembler::toDto)</span>
+<span class="fc" id="L100">                .toList();</span>
+
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        String status = session.getOutcome() == null ? RUNNING : session.getOutcome().name();</span>
+
+<span class="fc" id="L104">        return new GameStateDto(</span>
+<span class="fc" id="L105">                session.getGameId(),</span>
+<span class="fc" id="L106">                game.playerName(),</span>
+<span class="fc" id="L107">                game.mazeId(),</span>
+<span class="fc" id="L108">                session.getLevel(),</span>
+<span class="fc" id="L109">                maze.width(),</span>
+<span class="fc" id="L110">                maze.height(),</span>
+                cells,
+<span class="fc" id="L112">                toDto(hero.position()),</span>
+<span class="fc" id="L113">                hero.lives(),</span>
+<span class="fc" id="L114">                session.getTurnCount(),</span>
+<span class="fc" id="L115">                session.getGemsCollected(),</span>
+                enemies,
+                gems,
+                status,
+<span class="fc" id="L119">                score(session));</span>
+    }
+
+    private boolean isVisible(GameSession session, Position cell) {
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        return visibility.visibilityOf(session, cell) == CellVisibility.VISIBLE;</span>
+    }
+
+    private static ScoreDto score(GameSession session) {
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (session.getOutcome() == null) {</span>
+<span class="fc" id="L128">            return null;</span>
+        }
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        Instant end = session.getEndedAt() != null ? session.getEndedAt() : Instant.now();</span>
+<span class="fc" id="L131">        long seconds = Duration.between(session.getStartedAt(), end).toSeconds();</span>
+<span class="fc" id="L132">        return new ScoreDto(session.getGemsCollected(), session.getTurnCount(),</span>
+<span class="fc" id="L133">                session.getHero().lives(), seconds);</span>
+    }
+
+    private static PositionDto toDto(Position position) {
+<span class="fc" id="L137">        return new PositionDto(position.x(), position.y());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

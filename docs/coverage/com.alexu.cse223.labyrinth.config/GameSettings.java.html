@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSettings.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.config</a> &gt; <span class="el_source">GameSettings.java</span></div><h1>GameSettings.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Tunable numbers of the game, read from {@code application.properties} under the
+ * {@code labyrinth.} prefix. Spring matches each property to a component by name, for example
+ * {@code labyrinth.gem-probability} fills {@code gemProbability}. {@link GameConfig} enables it.
+ *
+ * &lt;p&gt;Owner: C.
+ *
+ * @param gemProbability             chance per turn that a gem spawns, 0 to 1 (spec suggests 0.15)
+ * @param maxGems                    most gems on the board at once (spec suggests 3)
+ * @param enemyMinDistanceFromEntrance smallest Manhattan distance between a new enemy and the
+ *                                   entrance
+ * @param mediumSensingRadius        how far a MEDIUM enemy senses the hero
+ * @param visionRadius               fog-of-war vision radius (decision F2: 3)
+ */
+@ConfigurationProperties(prefix = &quot;labyrinth&quot;)
+<span class="fc" id="L20">public record GameSettings(</span>
+        double gemProbability,
+        int maxGems,
+        int enemyMinDistanceFromEntrance,
+        int mediumSensingRadius,
+        int visionRadius) {
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

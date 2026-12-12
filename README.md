@@ -30,7 +30,7 @@ If `npx ng ...` fails with *"Cannot find native binding"* (an npm bug with optio
 | Client tests (Vitest) | `cd client && npx ng test --watch=false` | console |
 | API walk-through with curl | `bash docs/api.sh` (server running) | console |
 
-Server line coverage is **99.4 %**. The CI workflow (`.github/workflows/ci.yml`) runs `./mvnw verify` on every pull request.
+Server line coverage is **99.6 %**. The CI workflow (`.github/workflows/ci.yml`) runs `./mvnw verify` on every pull request.
 
 ## How to play
 
@@ -76,7 +76,8 @@ Angular SPA (client/)                     Spring Boot (server/)
 | Facade | `GameFacade` / `GameFacadeImpl` | Controllers stay thin and know nothing of the engine, maze, strategies, spawner or event bus |
 | Factory Method | `LevelDefinition.newStrategy()`, `EnemyFactory` | Creating enemies for a level happens in one place |
 | Builder | `GameSessionBuilder` | A session from many optional parts (seed, random source, enemy count) without a huge constructor |
-| Adapter | `TextMazeLoader` (text file → `MazeSource`), `HudProjector` (events → `HudDto`), `EventDtoMapper` (events → `EventDto`), `GameStateAssembler` (session → `GameStateDto`) | A new maze format or a new API shape touches only its adapter |
+| Adapter | `TextMazeLoader` (text file → `MazeSource`), `HudProjector` (events → `HudDto`), `EventDtoMapper` (events → `EventDto`) | A new maze format or a new API shape touches only its adapter |
+| DTO/Assembler (optional) | `GameStateAssembler` → `GameStateDto` and the `api.dto` records | The JSON shape and the fog change without touching the domain |
 
 Client side, beyond the required set: Strategy (`BoardRenderer`, `TilePainter`, `ThemeKit3D`) and Factory (`createBoardRenderer`, `painterFor`, `kitFor`) for views and themes, and Adapter (`GamePort`) between the pages and the store. Details and owners: `DECISIONS.md`, section 6.
 
@@ -87,7 +88,7 @@ Where the spec is silent we decided as below. The full list, with the reason for
 **Rules**
 - **Restart** replays the same maze, level and seed, under the same game id (R9, C1).
 - **Enemies per level:** Easy 2, Medium 3, Hard 4 (D4). Medium senses the hero within 5 cells (`labyrinth.medium-sensing-radius`).
-- **Enemies** stand only on FLOOR cells: never on walls, wells, loopholes, the entrance or exits (R6, R7). They start at least 4 steps (Manhattan) from the entrance (R17), move in a fixed order (R2), stay put when blocked or with no legal move (R1, R8, R11), and never collect gems (R5).
+- **Enemies** stand only on FLOOR cells: never on walls, wells, loopholes, the entrance or exits (R6, R7). They start at least 6 steps (Manhattan) from the entrance (R17), move in a fixed order (R2), stay put when blocked or with no legal move (R1, R8, R11), and never collect gems (R5).
 - **Collisions:** hero and enemy swapping places counts as contact (R4). At most one life is lost per turn (R13). Being sent back to an entrance costs no extra life (R3).
 - **Hero on a gem an enemy stands on:** the gem is collected first, then the contact costs a life (R16).
 - **Safe cells:** because enemies stand only on FLOOR, the hero cannot be caught on the entrance or on a loophole just arrived at (R18).
@@ -101,7 +102,7 @@ Where the spec is silent we decided as below. The full list, with the reason for
 - **HUD delivery:** the move response carries the state and the turn's events; the client then asks `GET /games/{id}/hud`, built by the `HudProjector` observer (A6).
 
 **Mazes**
-- Shipped: `entrance-hall` (16×12) and `kom-el-shoqafa` (24×16), in `server/src/main/resources/mazes/`. The id is the `mazeId`.
+- Shipped: `entrance-hall` (16×12), `kom-el-shoqafa` (24×16), `portus-magnus` (19×13), `qaitbay-fortress` (21×13), in `server/src/main/resources/mazes/`. The id is the `mazeId`.
 - Plain-text format: `docs/maze-format.md`. `y = 0` is the top row (M1). Parsing is strict: no blank lines, comments or trailing spaces (M4).
 - **Reachability:** every exit must be reachable by the hero's real moves (walking, and jumping through loopholes; wells block). A maze that breaks this is rejected at start-up (M2).
 
@@ -112,7 +113,7 @@ Where the spec is silent we decided as below. The full list, with the reason for
 **Client**
 - Once the server has reported WON or LOST, the client sends no more moves (S5, change proposed).
 - **Themes and views** are skins only: any theme on any maze, in 2D or 3D; the server knows nothing of them (TH1).
-- **Story mode** is run by the client, one ordinary game per chapter (Easy, Medium, Medium, Hard), moving on only after the server reports WON. Lives are not carried over; a lost chapter is restarted; the story score is the sum of the scores the server sent (ST1 to ST5). Until there are four mazes, the chapters take the shipped mazes in turn (ST7).
+- **Story mode** is run by the client, one ordinary game per chapter (Easy, Medium, Medium, Hard), moving on only after the server reports WON. Lives are not carried over; a lost chapter is restarted; the story score is the sum of the scores the server sent (ST1 to ST5). Chapters 1 to 4 play Entrance Hall, Kom El-Shoqafa, Portus Magnus and Qaitbay Fortress (ST7).
 
 ## API documentation
 
@@ -143,6 +144,7 @@ Base URL `http://localhost:8080/api`. Each endpoint calls one `GameFacade` metho
 | `docs/javadoc/` | Generated Javadoc |
 | `docs/coverage/` | JaCoCo HTML coverage report |
 | `docs/maze-format.md` | The maze file format |
+| `docs/ARCHITECTURE.md` | Packages, class responsibilities, turn sequence and known issues |
 | `DECISIONS.md` | Every decision where the spec is silent, with its status |
 
 ## Asset credits
@@ -153,7 +155,14 @@ TODO (before submission, `DECISIONS.md` TH10): the source and licence of every c
 
 ## Team
 
-TODO: member names and who built what (`DECISIONS.md`, section 5b).
+| Member | Server | Client | Documentation and UML |
+|---|---|---|---|
+| Abdallah Ahmed Elsherbiny | Game session and turn engine, facade implementation, levels endpoint, enemy reset after a lost life | First start screen, game page and end screen, keyboard input, error popup, secrets and achievements, pause menu, full screen | README and decision record updates |
+| Basmala Mohamed | Project skeleton, coverage and CI, randomness, event bus and events, gem spawner, HUD projector, compass, event log, DTOs, registry and repository, the first two mazes | Angular project, typed models, API service, game store, HUD component | Use-case diagram, turn scenario, class diagrams, four sequence diagrams, README, decision record |
+| Mohamed Mahmoud | Path finding, the three strategies, enemy placement, visibility and exploration, maze catalogue, session builder, state assembler | First maze board, intro film | Gem pick-up sequence diagram, board decisions |
+| Sara Elsharaky | Maze model, maze loader, level definitions, enemy factory, controller, exception handler, round vision area | Error interceptor, API tests, themes, 2D and 3D renderers, HUD overlay, start page, story mode, end panel | Maze format, decision record |
+
+All four members are responsible for the whole design.
 
 ## Video
 

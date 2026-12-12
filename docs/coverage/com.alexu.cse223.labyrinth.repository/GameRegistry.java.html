@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.repository</a> &gt; <span class="el_source">GameRegistry.java</span></div><h1>GameRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.repository;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The one place where all live games are kept (Singleton pattern).
+ *
+ * &lt;p&gt;There can be only one registry per JVM: the constructor is private and the only way to get
+ * the object is {@link #getInstance()}. The holder idiom makes this thread-safe without
+ * {@code synchronized}, and the {@link ConcurrentHashMap} lets several HTTP requests use the
+ * registry at the same time.
+ */
+public final class GameRegistry {
+
+    /** Live games by id: game id -&gt; live game */
+<span class="fc" id="L18">    private final Map&lt;String, LiveGame&gt; games = new ConcurrentHashMap&lt;&gt;(); //concurrentHashMap is thread-safe, so several HTTP requests can use the registry at the same time</span>
+
+    /** Private: nobody outside this class can call {@code new GameRegistry()}. */
+<span class="fc" id="L21">    private GameRegistry() {</span>
+<span class="fc" id="L22">    }</span>
+
+    /** Loaded by the JVM(java virtual machine) only on the first call to getInstance(), and exactly once. */
+    private static final class Holder {
+<span class="fc" id="L26">        private static final GameRegistry INSTANCE = new GameRegistry();</span>
+    }
+
+    /**
+     * Returns the single registry instance. 
+     * The first call loads the class and creates the instance; later calls return the same instance.
+     *
+     * @return the same instance on every call
+     */
+    public static GameRegistry getInstance() {
+<span class="fc" id="L36">        return Holder.INSTANCE;</span>
+    }
+
+    /**
+     * Stores a game, replacing any game with the same id.
+     *
+     * @param game the game to store; must not be null
+     */
+    public void put(LiveGame game) {
+<span class="fc" id="L45">        games.put(game.id(), game);</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Looks up a game.
+     *
+     * @param gameId the id
+     * @return the game, or an empty Optional if there is none
+     */
+    public Optional&lt;LiveGame&gt; get(String gameId) {
+<span class="fc" id="L55">        return Optional.ofNullable(games.get(gameId));</span>
+    }
+
+    /**
+     * Removes a game. Does nothing if there is none with this id when the player leaves/deletes the game.
+     *
+     * @param gameId the id
+     */
+    public void remove(String gameId) {
+<span class="fc" id="L64">        games.remove(gameId);</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Returns how many games are live. used for testing only.
+     * @return the number of stored games
+     */
+    public int size() {
+<span class="fc" id="L72">        return games.size();</span>
+    }
+
+    /** Empties the registry. Package-private: only for tests in this package. */
+    void clear() {
+<span class="fc" id="L77">        games.clear();</span>
+<span class="fc" id="L78">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

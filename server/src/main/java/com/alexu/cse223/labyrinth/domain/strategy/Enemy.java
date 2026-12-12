@@ -34,7 +34,11 @@ public class Enemy {
         this.strategy = Objects.requireNonNull(strategy, "strategy");
     }
 
-    /** @return the cell the enemy stands on now, never null */
+    /**
+     * Returns where the enemy stands.
+     *
+     * @return the cell the enemy stands on now, never null
+     */
     public Position position() {
         return position;
     }
@@ -55,7 +59,11 @@ public class Enemy {
         this.position = start;
     }
 
-    /** @return the strategy that moves this enemy, never null */
+    /**
+     * Returns how this enemy chooses its moves.
+     *
+     * @return the strategy that moves this enemy, never null
+     */
     public EnemyMovementStrategy strategy() {
         return strategy;
     }

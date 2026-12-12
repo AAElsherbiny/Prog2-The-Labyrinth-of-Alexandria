@@ -181,6 +181,33 @@
         <mxCell id="XwRvhWMRzchofdMmj0Ns-63" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fontColor=#000000;darkOpacity=0.05;fillColor=#FFF9B2;strokeColor=none;fillStyle=solid;direction=west;gradientDirection=north;gradientColor=#FFF2A1;shadow=1;size=20;autosizeText=1;fontSize=15;" value="&lt;div&gt;Extension conditions&lt;/div&gt;&lt;div&gt;Provide Seed: player supplies a seed&lt;/div&gt;&lt;div&gt;Reject Move: wall, off-grid, unknown game, game over&lt;/div&gt;&lt;div&gt;Lose Life: hero enters a well or touches an enemy&lt;/div&gt;&lt;div&gt;Collect Gem: hero enters a gem cell&lt;/div&gt;&lt;div&gt;Teleport: hero enters a loophole&lt;/div&gt;&lt;div&gt;Win Game: hero enters an exit&lt;/div&gt;&lt;div&gt;Lose Game: lives reach 0&lt;/div&gt;&lt;div&gt;View Final Score: game is finished&lt;/div&gt;" vertex="1">
           <mxGeometry height="175" width="420" x="1170" y="790" as="geometry" />
         </mxCell>
+        <mxCell id="uc-seed" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Provide Seed" vertex="1">
+          <mxGeometry height="60" width="120" x="455" y="558" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-e1" edge="1" parent="1" source="uc-seed" target="XwRvhWMRzchofdMmj0Ns-15" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=1;startSize=8;endSize=8;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-l1" connectable="0" parent="uc-e1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-reject" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Reject Move" vertex="1">
+          <mxGeometry height="60" width="120" x="455" y="668" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-e2" edge="1" parent="1" source="uc-reject" target="XwRvhWMRzchofdMmj0Ns-13" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=1;startSize=8;endSize=8;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-l2" connectable="0" parent="uc-e2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-score" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="View Final Score" vertex="1">
+          <mxGeometry height="60" width="120" x="955" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-e3" edge="1" parent="1" source="uc-score" target="XwRvhWMRzchofdMmj0Ns-11" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.75;startSize=8;endSize=8;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-l3" connectable="0" parent="uc-e3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

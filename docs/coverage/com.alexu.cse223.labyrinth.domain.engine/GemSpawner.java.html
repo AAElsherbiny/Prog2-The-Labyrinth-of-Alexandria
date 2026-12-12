@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GemSpawner.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">GemSpawner.java</span></div><h1>GemSpawner.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.random.RandomSource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Decides whether a gem appears this turn and where. Each turn a gem appears
+ * with probability {@code p}, never while {@code maxGems} gems are already on
+ * the board, and only on a free FLOOR cell.
+ *
+ * &lt;p&gt;A cell is free when it is a FLOOR cell and not in the occupied set the
+ * caller passes in (the hero, the enemies and the gems already on the board).
+ * ENTRANCE, EXIT, WELL and LOOPHOLE cells are never chosen.
+ *
+ * &lt;p&gt;&lt;b&gt;Draw order.&lt;/b&gt; The spawner draws only through the {@link RandomSource}
+ * it is given, in a fixed order, so seeded games replay identically:
+ * &lt;ol&gt;
+ *   &lt;li&gt;If the board already holds {@code maxGems} gems, nothing is drawn.&lt;/li&gt;
+ *   &lt;li&gt;Otherwise one {@code nextDouble()} is drawn for the probability check,
+ *       even when {@code p} is 0 or 1, so the number of draws does not depend
+ *       on the configuration.&lt;/li&gt;
+ *   &lt;li&gt;If that check passes and at least one cell is free, one
+ *       {@code nextInt(freeCells)} picks the cell, counted in row-major order
+ *       (top row first, left to right).&lt;/li&gt;
+ * &lt;/ol&gt;
+ */
+public class GemSpawner {
+
+    private final double probability;
+    private final int maxGems;
+
+    /**
+     * Creates a spawner.
+     *
+     * @param probability the chance of a gem appearing in one turn, from 0.0 to 1.0
+     * @param maxGems     the most gems allowed on the board at once, at least 0
+     * @throws IllegalArgumentException if {@code probability} is outside 0.0 to 1.0
+     *                                  or {@code maxGems} is negative
+     */
+<span class="fc" id="L47">    public GemSpawner(double probability, int maxGems) {</span>
+<span class="fc bfc" id="L48" title="All 6 branches covered.">        if (Double.isNaN(probability) || probability &lt; 0.0 || probability &gt; 1.0) {</span>
+<span class="fc" id="L49">            throw new IllegalArgumentException(&quot;probability must be between 0 and 1: &quot; + probability);</span>
+        }
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (maxGems &lt; 0) {</span>
+<span class="fc" id="L52">            throw new IllegalArgumentException(&quot;maxGems must not be negative: &quot; + maxGems);</span>
+        }
+<span class="fc" id="L54">        this.probability = probability;</span>
+<span class="fc" id="L55">        this.maxGems = maxGems;</span>
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * Tries to spawn one gem for this turn.
+     *
+     * @param maze        the terrain, never null
+     * @param occupied    cells that are not free: the hero, the enemies and the
+     *                    gems on the board, never null
+     * @param gemsOnBoard how many gems are on the board now, at least 0
+     * @param random      the only source of randomness, never null
+     * @return the cell of the new gem, or empty if no gem appears this turn
+     * @throws NullPointerException     if any argument is null
+     * @throws IllegalArgumentException if {@code gemsOnBoard} is negative
+     */
+    public Optional&lt;Position&gt; trySpawn(Maze maze, Set&lt;Position&gt; occupied, int gemsOnBoard, RandomSource random) {
+<span class="fc" id="L71">        Objects.requireNonNull(maze, &quot;maze&quot;);</span>
+<span class="fc" id="L72">        Objects.requireNonNull(occupied, &quot;occupied&quot;);</span>
+<span class="fc" id="L73">        Objects.requireNonNull(random, &quot;random&quot;);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (gemsOnBoard &lt; 0) {</span>
+<span class="fc" id="L75">            throw new IllegalArgumentException(&quot;gemsOnBoard must not be negative: &quot; + gemsOnBoard);</span>
+        }
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (gemsOnBoard &gt;= maxGems) {</span>
+<span class="fc" id="L78">            return Optional.empty();</span>
+        }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (random.nextDouble() &gt;= probability) {</span>
+<span class="fc" id="L81">            return Optional.empty();</span>
+        }
+<span class="fc" id="L83">        List&lt;Position&gt; free = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        for (Position cell : maze.positionsOf(CellType.FLOOR)) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (!occupied.contains(cell)) {</span>
+<span class="fc" id="L86">                free.add(cell);</span>
+            }
+<span class="fc" id="L88">        }</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (free.isEmpty()) {</span>
+<span class="fc" id="L90">            return Optional.empty();</span>
+        }
+<span class="fc" id="L92">        return Optional.of(free.get(random.nextInt(free.size())));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

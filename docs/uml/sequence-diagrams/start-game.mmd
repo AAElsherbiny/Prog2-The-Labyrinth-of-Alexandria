@@ -56,7 +56,7 @@ sequenceDiagram
     Builder->>Builder: SeededRandomSource(seed), Hero on the entrance (B2)
     Builder->>Fac: create(maze, level, level.enemyCount(), random)
     activate Fac
-    Note right of Fac: EnemyPlacer.place: one nextInt per enemy,<br/>FLOOR cells at least 4 steps from the entrance (R17)
+    Note right of Fac: EnemyPlacer.place: one nextInt per enemy,<br/>FLOOR cells at least 6 steps from the entrance (R17)
     loop each enemy
         Fac->>Level: newStrategy()
         Level-->>Fac: EnemyMovementStrategy (Random, Greedy or ShortestPath)

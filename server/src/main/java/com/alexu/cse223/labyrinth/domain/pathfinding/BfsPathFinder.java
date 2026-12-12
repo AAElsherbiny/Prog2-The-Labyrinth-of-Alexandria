@@ -20,6 +20,10 @@ import java.util.function.Predicate;
  */
 public class BfsPathFinder implements PathFinder {
 
+    /** Creates a path search; it keeps no state, so one instance serves every game. */
+    public BfsPathFinder() {
+    }
+
     /** {@inheritDoc} */
     @Override
     public Optional<List<Position>> findPath(Position from, Position to, Predicate<Position> walkable) {

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Maze.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Maze.java</span></div><h1>Maze.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Immutable terrain only. Gems and enemies live in GameSession, not here. */
+public class Maze {
+    private final CellType[][] grid; // indexed grid[y][x]
+    private final Map&lt;Position, Position&gt; loopholePairs;
+
+    /**
+     * Creates a maze from a grid of terrain and its loophole pairs. Both are copied, so later
+     * changes to the arguments do not affect the maze.
+     *
+     * @param grid rows of cells, indexed grid[y][x]; must be non-empty and rectangular
+     * @param loopholePairs maps each loophole to its partner; must contain both directions (A to B and B to A)
+     * @throws IllegalArgumentException if the grid is empty or its rows differ in length
+     * @throws NullPointerException if an argument is null
+     */
+<span class="fc" id="L23">    public Maze(CellType[][] grid, Map&lt;Position, Position&gt; loopholePairs) {</span>
+<span class="fc" id="L24">        Objects.requireNonNull(grid);</span>
+<span class="fc" id="L25">        Objects.requireNonNull(loopholePairs);</span>
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (grid.length == 0 || grid[0].length == 0) {</span>
+<span class="fc" id="L27">            throw new IllegalArgumentException(&quot;Maze must not be empty&quot;);</span>
+        }
+<span class="fc" id="L29">        this.grid = new CellType[grid.length][];</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (int y = 0; y &lt; grid.length; y++) {</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if (grid[y].length != grid[0].length) {</span>
+<span class="fc" id="L32">                throw new IllegalArgumentException(&quot;Row &quot; + y + &quot; has a different length&quot;);</span>
+            }
+<span class="fc" id="L34">            this.grid[y] = grid[y].clone();</span>
+        }
+<span class="fc" id="L36">        this.loopholePairs = Map.copyOf(loopholePairs);</span>
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * Returns the number of columns.
+     *
+     * @return number of columns
+     */
+<span class="fc" id="L44">    public int width() { return grid[0].length; }</span>
+
+    /**
+     * Returns the number of rows.
+     *
+     * @return number of rows
+     */
+<span class="fc" id="L51">    public int height() { return grid.length; }</span>
+
+    /**
+     * Tells whether a position lies on the grid.
+     *
+     * @return true if the position lies on the grid
+     * @param p the position to test; it may lie outside the grid
+     */
+    public boolean isInside(Position p) {
+<span class="fc bfc" id="L60" title="All 8 branches covered.">        return p.x() &gt;= 0 &amp;&amp; p.y() &gt;= 0 &amp;&amp; p.x() &lt; width() &amp;&amp; p.y() &lt; height();</span>
+    }
+
+    /**
+     * Returns the terrain of one cell.
+     *
+     * @param p a position on the grid
+     * @return the terrain at p
+     * @throws IllegalArgumentException if p is outside the grid
+     */
+    public CellType cellAt(Position p) {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (!isInside(p)) throw new IllegalArgumentException(&quot;Outside maze: &quot; + p);</span>
+<span class="fc" id="L72">        return grid[p.y()][p.x()];</span>
+    }
+
+    /**
+     * Tells whether the hero may step on a cell.
+     *
+     * @return true if the hero may step on p: inside the grid and not a WALL (wells and loopholes count as walkable)
+     * @param p the position to test; it may lie outside the grid
+     */
+    public boolean isWalkable(Position p) {
+<span class="fc bfc" id="L82" title="All 4 branches covered.">        return isInside(p) &amp;&amp; cellAt(p) != CellType.WALL;</span>
+    }
+
+    /**
+     * Tells whether an enemy may stand on a cell; this is the single source of that rule.
+     *
+     * @return true if an enemy may stand on p: inside the grid and a plain FLOOR cell
+     * @param p the position to test; it may lie outside the grid
+     */
+    public boolean isEnemyWalkable(Position p) {
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        return isInside(p) &amp;&amp; cellAt(p) == CellType.FLOOR;</span>
+    }
+
+    /**
+     * Returns the cell where the hero starts and returns to after losing a life.
+     *
+     * @return the single ENTRANCE cell
+     * @throws IllegalStateException if the maze has none (the loader rejects such mazes)
+     */
+    public Position entrance() {
+<span class="fc" id="L102">        List&lt;Position&gt; found = positionsOf(CellType.ENTRANCE);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (found.isEmpty()) throw new IllegalStateException(&quot;Maze has no entrance&quot;);</span>
+<span class="fc" id="L104">        return found.get(0);</span>
+    }
+
+    /**
+     * Returns the cells that win the game.
+     *
+     * @return all EXIT cells in row-major order; never empty for a validated maze
+     */
+<span class="fc" id="L112">    public List&lt;Position&gt; exits() { return positionsOf(CellType.EXIT); }</span>
+
+    /**
+     * Returns where a hero entering a loophole comes out.
+     *
+     * @return the paired loophole, or empty if p is not a loophole
+     * @param p the cell to look up
+     */
+    public Optional&lt;Position&gt; loopholePartner(Position p) {
+<span class="fc" id="L121">        return Optional.ofNullable(loopholePairs.get(p));</span>
+    }
+
+    /**
+     * Finds every cell of one terrain type.
+     *
+     * @return every position of the given terrain, scanned row by row (top-left first)
+     * @param type the terrain to look for
+     */
+    public List&lt;Position&gt; positionsOf(CellType type) {
+<span class="fc" id="L131">        List&lt;Position&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        for (int y = 0; y &lt; height(); y++) {</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            for (int x = 0; x &lt; width(); x++) {</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                if (grid[y][x] == type) result.add(new Position(x, y));</span>
+            }
+        }
+<span class="fc" id="L137">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

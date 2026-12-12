@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LevelRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">LevelRegistry.java</span></div><h1>LevelRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.stereotype.Component;
+
+/**
+ * Looks up a {@link LevelDefinition} by its id.
+ *
+ * &lt;p&gt;The registry receives every level through its constructor. With Spring, a
+ * {@code List&lt;LevelDefinition&gt;} parameter is filled with every level bean, so a new level class
+ * annotated {@code @Component} is registered without touching this class.
+ */
+@Component
+public class LevelRegistry {
+
+<span class="fc" id="L20">    private final Map&lt;String, LevelDefinition&gt; byId = new LinkedHashMap&lt;&gt;();</span>
+
+    /**
+     * Builds the registry from the given levels.
+     *
+     * @param levels every available level, never null
+     * @throws IllegalStateException if two levels share the same id (case-insensitive)
+     * @throws NullPointerException  if {@code levels} is null
+     */
+<span class="fc" id="L29">    public LevelRegistry(List&lt;LevelDefinition&gt; levels) {</span>
+<span class="fc" id="L30">        Objects.requireNonNull(levels, &quot;levels&quot;);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        for (LevelDefinition level : levels) {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">            if (byId.putIfAbsent(normalise(level.id()), level) != null) {</span>
+<span class="fc" id="L33">                throw new IllegalStateException(&quot;Duplicate level id: &quot; + level.id());</span>
+            }
+<span class="fc" id="L35">        }</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Returns the level with the given id.
+     *
+     * @param id the level id, compared case-insensitively ({@code &quot;hard&quot;} finds {@code &quot;HARD&quot;})
+     * @return the matching level, never null
+     * @throws UnknownLevelException if {@code id} is null or no level has this id
+     */
+    public LevelDefinition get(String id) {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        LevelDefinition level = id == null ? null : byId.get(normalise(id));</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (level == null) {</span>
+<span class="fc" id="L48">            throw new UnknownLevelException(id);</span>
+        }
+<span class="fc" id="L50">        return level;</span>
+    }
+
+    /**
+     * Returns the ids of all registered levels, in registration order.
+     *
+     * @return an unmodifiable list of level ids, upper-case
+     */
+    public List&lt;String&gt; ids() {
+<span class="fc" id="L59">        return List.copyOf(byId.keySet());</span>
+    }
+
+    private static String normalise(String id) {
+<span class="fc" id="L63">        return id.toUpperCase(Locale.ROOT);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
