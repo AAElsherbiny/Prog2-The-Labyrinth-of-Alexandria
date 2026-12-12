@@ -105,7 +105,6 @@ classDiagram
     class Hero {
         +int START_LIVES = 3$
         +int MAX_LIVES = 5$
-        +int VISION_RADIUS = 3$
         -Position position
         -int lives
         +Hero(Position start)
@@ -171,6 +170,13 @@ classDiagram
         -GameOutcome outcome
         -Instant startedAt
         -Instant endedAt
+        +getGameId() String
+        +getSeed() long
+        +getLevel() String
+        +getExplored() Set~Position~
+        +getGemsCollected() int
+        +getStartedAt() Instant
+        +getEndedAt() Instant
         +getMaze() Maze
         +getHero() Hero
         +getEnemies() List~Enemy~
@@ -300,11 +306,13 @@ The Strategy pattern. An `Enemy` holds one `EnemyMovementStrategy`; Easy, Medium
 classDiagram
     direction TB
     class Enemy {
+        -Position start
         -Position position
         -EnemyMovementStrategy strategy
         +Enemy(Position start, EnemyMovementStrategy strategy)
         +position() Position
         +moveTo(Position target) void
+        +resetToStart() void
         +strategy() EnemyMovementStrategy
     }
     class EnemyMovementStrategy {
