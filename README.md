@@ -164,6 +164,10 @@ TODO (before submission, `DECISIONS.md` TH10): the source and licence of every c
 
 All four members are responsible for the whole design.
 
+## Repo
+
+[Link to the repository](https://github.com/AAElsherbiny/Prog2-The-Labyrinth-of-Alexandria)
+
 ## Video
 
-TODO: link to the presentation video.
+[Link to the presentation video](https://drive.google.com/drive/folders/1LAp5vl8itgXC2_gSCHfbLPegQPj1GAj6?usp=sharing)
