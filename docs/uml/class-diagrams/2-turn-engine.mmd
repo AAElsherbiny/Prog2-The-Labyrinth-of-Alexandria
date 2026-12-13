@@ -1,0 +1,80 @@
+---
+title: 2. Turn engine - one game and how a turn is played
+---
+classDiagram
+    direction TB
+    class TurnEngine {
+        -EventPublisher eventPublisher
+        -GemSpawner gemSpawner
+        +TurnEngine(EventPublisher publisher, GemSpawner spawner)
+        +playTurn(GameSession session, Direction direction) void
+    }
+    class GameSession {
+        -String gameId
+        -long seed
+        -String level
+        -Set~Position~ gems
+        -Set~Position~ explored
+        -int turnCount
+        -int gemsCollected
+        -GameOutcome outcome
+        -Instant startedAt
+        -Instant endedAt
+        +getGameId() String
+        +getSeed() long
+        +getLevel() String
+        +getExplored() Set~Position~
+        +getGemsCollected() int
+        +getStartedAt() Instant
+        +getEndedAt() Instant
+        +getMaze() Maze
+        +getHero() Hero
+        +getEnemies() List~Enemy~
+        +getGems() Set~Position~
+        +getRandomSource() RandomSource
+        +getTurnCount() int
+        +incrementTurnCount() void
+        +incrementGemsCollected() void
+        +getOutcome() GameOutcome
+        +setOutcome(GameOutcome outcome) void
+    }
+    class GemSpawner {
+        -double probability
+        -int maxGems
+        +GemSpawner(double probability, int maxGems)
+        +trySpawn(Maze, Set~Position~ occupied, int gemsOnBoard, RandomSource) Optional~Position~
+    }
+    class EnemyPlacer {
+        -PathFinder pathFinder
+        -int minDistanceFromEntrance
+        +EnemyPlacer(PathFinder pathFinder, int minDistance)
+        +place(Maze maze, int count, RandomSource random) List~Position~
+    }
+    class Maze
+    class Hero
+    class Enemy
+    class EventPublisher {
+        <<interface>>
+    }
+    class RandomSource {
+        <<interface>>
+    }
+    class PathFinder {
+        <<interface>>
+    }
+    class GameOutcome {
+        <<enumeration>>
+        WON
+        LOST
+    }
+    TurnEngine --> "1" EventPublisher : publishes events to
+    TurnEngine --> "1" GemSpawner : asks each turn
+    TurnEngine ..> GameSession : plays a turn on
+    GameSession --> "1" Maze
+    GameSession *-- "1" Hero
+    GameSession *-- "0..*" Enemy
+    GameSession --> "1" RandomSource : one seeded source per game
+    GameSession --> "0..1" GameOutcome : null while running
+    GemSpawner ..> RandomSource : draws from
+    EnemyPlacer --> "1" PathFinder
+    EnemyPlacer ..> RandomSource : draws from

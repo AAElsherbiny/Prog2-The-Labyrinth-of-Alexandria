@@ -1,0 +1,32 @@
+---
+title: 5. Maze loading - MazeSource and the text loader
+---
+classDiagram
+    direction LR
+    class MazeSource {
+        <<interface>>
+        +load() Maze
+    }
+    class TextMazeLoader {
+        +int MIN_SIZE = 8$
+        +int MAX_SIZE = 40$
+        -String name
+        -String text
+        -PathFinder pathFinder
+        +TextMazeLoader(String name, String text, PathFinder pathFinder)
+        +fromClasspath(String id, PathFinder pathFinder)$ TextMazeLoader
+        +load() Maze
+    }
+    class InvalidMazeException {
+        +InvalidMazeException(String message)
+    }
+    class RuntimeException
+    class Maze
+    class PathFinder {
+        <<interface>>
+    }
+    MazeSource <|.. TextMazeLoader
+    MazeSource ..> Maze : creates
+    TextMazeLoader --> "1" PathFinder : checks exits are reachable
+    TextMazeLoader ..> InvalidMazeException : throws
+    RuntimeException <|-- InvalidMazeException

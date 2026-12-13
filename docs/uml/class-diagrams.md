@@ -1,6 +1,7 @@
-# Class diagrams: Milestone 1 domain
+# Class diagrams: Milestone 1 domain and the service-layer patterns
 
-These diagrams show the domain classes that exist after Milestone 1. GitHub draws each
+Diagrams 0 to 5 show the domain classes that exist after Milestone 1; diagrams 6 to 8 show the
+service-layer patterns from Milestones 2 and 3. GitHub draws each
 Mermaid block below as a picture; the same pictures are saved as PNG files in
 `docs/uml/class-diagrams/` for the submission. To change a diagram, edit its text block
 here, then regenerate the PNG (paste the block into https://mermaid.live and export).
@@ -405,4 +406,197 @@ classDiagram
     TextMazeLoader --> "1" PathFinder : checks exits are reachable
     TextMazeLoader ..> InvalidMazeException : throws
     RuntimeException <|-- InvalidMazeException
+```
+
+## 6. Facade and Singleton - one entry point, one store of live games
+
+`GameController` talks only to `GameFacade` (Facade); `GameFacadeImpl` hides the engine, the builder, the catalogue and the repository behind it. `GameRegistry` has a private constructor and one instance, made by its nested `Holder` class on the first `getInstance()` (Singleton, holder idiom: thread-safe through class loading). `InMemoryGameRepository` is a Spring singleton-scoped bean that delegates to it, which is the difference between the pattern and Spring's scope. Picture: `class-diagrams/6-facade-singleton.png`; source: `class-diagrams/6-facade-singleton.mmd`.
+
+```mermaid
+---
+title: 6. Facade and Singleton - one entry point, one store of live games
+---
+classDiagram
+    direction TB
+    class GameController {
+        -GameFacade facade
+    }
+    class GameFacade {
+        <<interface>>
+        +start(StartGameRequest request) GameStateDto
+        +move(String gameId, Direction direction) MoveResultDto
+        +get(String gameId) GameStateDto
+        +hud(String gameId) HudDto
+        +restart(String gameId) GameStateDto
+        +delete(String gameId) void
+        +mazes() List~MazeSummaryDto~
+        +levels() List~String~
+    }
+    class GameFacadeImpl {
+        -MazeCatalog catalog
+        -LevelRegistry levels
+        -EnemyFactory enemyFactory
+        -GameRepository repository
+        -GameStateAssembler assembler
+        -EventDtoMapper eventMapper
+        -GameSettings settings
+        -findGame(String gameId) LiveGame
+        -createGame(...) LiveGame
+    }
+    class GameRepository {
+        <<interface>>
+        +save(LiveGame game) void
+        +find(String gameId) Optional~LiveGame~
+        +delete(String gameId) void
+    }
+    class InMemoryGameRepository {
+        -GameRegistry registry
+    }
+    class GameRegistry {
+        -Map~String, LiveGame~ games
+        -GameRegistry()
+        +getInstance()$ GameRegistry
+        +put(LiveGame game) void
+        +get(String gameId) Optional~LiveGame~
+        +remove(String gameId) void
+        +size() int
+    }
+    class Holder {
+        <<static nested class>>
+        -GameRegistry INSTANCE$
+    }
+    class LiveGame {
+        <<record>>
+        +String mazeId
+        +String playerName
+        +GameSession session
+        +TurnEngine engine
+        +EventBus bus
+        +HudProjector hud
+        +TurnEventLog log
+        +id() String
+    }
+
+    GameController --> "1" GameFacade : calls only this
+    GameFacade <|.. GameFacadeImpl
+    GameFacadeImpl --> "1" GameRepository
+    GameRepository <|.. InMemoryGameRepository
+    InMemoryGameRepository --> "1" GameRegistry : delegates to getInstance()
+    Holder --> "1" GameRegistry : creates the one instance
+    GameRegistry o-- "0..*" LiveGame : live games by id
+
+    note for GameFacadeImpl "Facade: controllers see only GameFacade"
+    note for Holder "Singleton (holder idiom): created on first getInstance(), thread-safe through class loading"
+```
+
+## 7. Builder and Factory - how a game and its enemies are created
+
+`GameFacadeImpl` creates a `GameSessionBuilder` and calls its steps, so it plays the director (Builder). The builder asks `EnemyFactory`, the only place enemies are created, and each enemy gets its movement from its level's `newStrategy()` (Factory Method). A fourth level is one new class implementing `LevelDefinition`; `LevelRegistry` picks it up. Picture: `class-diagrams/7-builder-factory.png`; source: `class-diagrams/7-builder-factory.mmd`.
+
+```mermaid
+---
+title: 7. Builder and Factory - how a game and its enemies are created
+---
+classDiagram
+    direction TB
+    class GameFacadeImpl
+    class GameSessionBuilder {
+        -EnemyFactory enemyFactory
+        -Maze maze
+        -LevelDefinition level
+        -Long seed
+        -String gameId
+        -RandomSource randomSource
+        -Integer enemyCount
+        +GameSessionBuilder(EnemyFactory enemyFactory)
+        +maze(Maze maze) GameSessionBuilder
+        +level(LevelDefinition level) GameSessionBuilder
+        +seed(long seed) GameSessionBuilder
+        +gameId(String gameId) GameSessionBuilder
+        +randomSource(RandomSource randomSource) GameSessionBuilder
+        +enemyCount(int enemyCount) GameSessionBuilder
+        +build() GameSession
+    }
+    class GameSession
+    class EnemyFactory {
+        -EnemyPlacer placer
+        +EnemyFactory(EnemyPlacer placer)
+        +create(Maze maze, LevelDefinition level, int count, RandomSource random) List~Enemy~
+    }
+    class LevelRegistry {
+        -Map~String, LevelDefinition~ byId
+        +LevelRegistry(List~LevelDefinition~ levels)
+        +get(String id) LevelDefinition
+        +ids() List~String~
+    }
+    class LevelDefinition {
+        <<interface>>
+        +id() String
+        +enemyCount() int
+        +newStrategy() EnemyMovementStrategy
+    }
+    class EasyLevel
+    class MediumLevel
+    class HardLevel
+    class EnemyMovementStrategy {
+        <<interface>>
+    }
+
+    GameFacadeImpl ..> GameSessionBuilder : new, then calls the steps (director)
+    GameFacadeImpl --> "1" LevelRegistry
+    GameSessionBuilder --> "1" EnemyFactory
+    GameSessionBuilder ..> GameSession : builds
+    EnemyFactory ..> LevelDefinition : newStrategy() per enemy
+    LevelRegistry o-- "1..*" LevelDefinition
+    LevelDefinition <|.. EasyLevel
+    LevelDefinition <|.. MediumLevel
+    LevelDefinition <|.. HardLevel
+    LevelDefinition ..> EnemyMovementStrategy : creates
+
+    note for GameSessionBuilder "Builder: optional parts, one build()"
+    note for LevelDefinition "Factory Method: each level decides its strategy"
+    note for EnemyFactory "Factory: the only place enemies are created"
+```
+
+## 8. Adapter - domain events to the HUD the API promises
+
+The event bus knows only `GameObserver`; the API promises a `HudDto`. `HudProjector` sits between them: it receives each domain event through `onEvent` and builds the `HudDto` in `currentHud()` (Adapter, the example spec 4 gives). Picture: `class-diagrams/8-adapter.png`; source: `class-diagrams/8-adapter.mmd`.
+
+```mermaid
+---
+title: 8. Adapter - domain events to the HUD the API promises
+---
+classDiagram
+    direction TB
+    class LiveGame {
+        <<record>>
+    }
+    class EventBus
+    class GameObserver {
+        <<interface>>
+        +onEvent(DomainEvent event) void
+    }
+    class HudProjector {
+        -Position entrance
+        -List~Position~ exits
+        -String level
+        -int lives
+        -Position position
+        -int turn
+        -int gemsCollected
+        -String status
+        +HudProjector(Position entrance, List~Position~ exits, String level)
+        +onEvent(DomainEvent event) void
+        +currentHud() HudDto
+    }
+    class HudDto {
+        <<record>>
+    }
+
+    EventBus o-- "0..*" GameObserver : notifies in order
+    GameObserver <|.. HudProjector
+    LiveGame --> "1" HudProjector
+    HudProjector ..> HudDto : adapts events to
+
+    note for HudProjector "Adapter: the bus knows only GameObserver; the API needs a HudDto"
 ```
