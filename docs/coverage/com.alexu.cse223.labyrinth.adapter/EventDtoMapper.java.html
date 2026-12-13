@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventDtoMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">EventDtoMapper.java</span></div><h1>EventDtoMapper.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import com.alexu.cse223.labyrinth.api.dto.EventDto;
+import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
+
+import com.alexu.cse223.labyrinth.api.dto.PositionDto;
+import com.alexu.cse223.labyrinth.domain.events.GameEnded;
+import com.alexu.cse223.labyrinth.domain.events.GemCollected;
+import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
+import com.alexu.cse223.labyrinth.domain.events.LifeLost;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.Map;
+
+/**
+ * it turns the domain's shape into the API's shape, so neither side has to change for the other.
+ * Adapter that turns domain events into the {@link EventDto}s the API returns.
+ * LifeLost(turn=2, livesRemaining=2)-&gt;EventDto(type=&quot;LifeLost&quot;, turn=2, details={&quot;livesRemaining&quot;: 2})
+ * &lt;p&gt;Owner: A. Day-1 stub: the body is filled in during the week.
+ */
+public class EventDtoMapper {
+
+    /**
+     * Creates a mapper. It holds no state, so one instance can serve every game.
+     */
+<span class="fc" id="L26">    public EventDtoMapper() {</span>
+        // stateless
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Converts one event.
+     *
+     * @param event any domain event; every type is handled
+     * @return a DTO whose type is the event's simple class name and whose details hold the
+     *         event's other fields
+     */
+    public EventDto toDto(DomainEvent event) {
+<span class="fc" id="L38">        String type = event.getClass().getSimpleName();   // the class name as text without the package, e.g. &quot;HeroMoved&quot; </span>
+
+<span class="fc bfc" id="L40" title="All 5 branches covered.">        Map&lt;String, Object&gt; details = switch (event) {  // a set of name → value pairs: &quot;livesRemaining&quot; → 2</span>
+<span class="fc" id="L41">            case HeroMoved moved -&gt; Map.of(&quot;from&quot;, toDto(moved.from()), &quot;to&quot;, toDto(moved.to()));</span>
+<span class="fc" id="L42">            case TeleportedThroughLoophole jump -&gt; Map.of(&quot;from&quot;, toDto(jump.from()), &quot;to&quot;, toDto(jump.to()));</span>
+<span class="fc" id="L43">            case LifeLost lost -&gt; Map.of(&quot;livesRemaining&quot;, lost.livesRemaining());</span>
+<span class="fc" id="L44">            case GemCollected gem -&gt; Map.of(&quot;position&quot;, toDto(gem.position()), &quot;livesAfter&quot;, gem.livesAfter());</span>
+<span class="fc" id="L45">            case GameEnded ended -&gt; Map.of(&quot;outcome&quot;, ended.outcome().name());</span>
+<span class="fc" id="L46">        };</span>
+
+<span class="fc" id="L48">        return new EventDto(type, event.turn(), details);</span>
+    }
+
+    /** Converts a domain position to a DTO position. */
+    private static PositionDto toDto(Position p) {
+<span class="fc" id="L53">        return new PositionDto(p.x(), p.y());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

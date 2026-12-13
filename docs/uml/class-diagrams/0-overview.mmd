@@ -1,0 +1,56 @@
+---
+title: 0. Overview - Milestone 1 domain, by package
+---
+classDiagram
+    direction TB
+    namespace model {
+        class Maze
+        class Hero
+        class Position
+    }
+    namespace engine {
+        class GameSession
+        class TurnEngine
+        class GemSpawner
+        class EnemyPlacer
+    }
+    namespace events {
+        class EventPublisher
+        class EventBus
+        class GameObserver
+        class DomainEvent
+    }
+    namespace strategy {
+        class Enemy
+        class EnemyMovementStrategy
+    }
+    namespace pathfinding {
+        class PathFinder
+        class BfsPathFinder
+    }
+    namespace random {
+        class RandomSource
+        class SeededRandomSource
+    }
+    namespace adapter {
+        class MazeSource
+        class TextMazeLoader
+    }
+    TurnEngine ..> GameSession : plays a turn on
+    TurnEngine --> EventPublisher : publishes
+    TurnEngine --> GemSpawner
+    GameSession --> Maze
+    GameSession *-- Hero
+    GameSession *-- Enemy
+    GameSession --> RandomSource
+    Hero --> Position
+    Enemy --> EnemyMovementStrategy : Strategy
+    EventPublisher <|.. EventBus
+    EventBus o-- GameObserver : Observer
+    EventBus ..> DomainEvent
+    EnemyPlacer --> PathFinder
+    PathFinder <|.. BfsPathFinder
+    RandomSource <|.. SeededRandomSource
+    MazeSource <|.. TextMazeLoader
+    TextMazeLoader ..> Maze : builds
+    TextMazeLoader --> PathFinder

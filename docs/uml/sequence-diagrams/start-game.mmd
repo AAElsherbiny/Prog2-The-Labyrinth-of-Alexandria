@@ -1,0 +1,102 @@
+%% Sequence diagram: start a game (spec 6.2, mandatory)
+%% Angular -> Controller -> Facade -> Builder / Factory / Strategy -> Observer wiring -> Singleton -> DTO -> back
+%% R/B/C/A/NM numbers refer to DECISIONS.md.
+sequenceDiagram
+    autonumber
+
+    box rgb(230,240,255) Client: Angular
+        actor Player
+        participant Choose as ChooseMazeComponent
+        participant Port as GamePort<br/>«Adapter»
+        participant Store as GameStore
+        participant Api as GameApiService<br/>«Facade, client side»
+    end
+    box rgb(255,240,220) Server: api and facade
+        participant Ctrl as GameController
+        participant Facade as GameFacadeImpl<br/>«Facade»
+        participant Cat as MazeCatalog
+        participant Lvl as LevelRegistry
+    end
+    box rgb(225,245,225) Server: domain
+        participant Builder as GameSessionBuilder<br/>«Builder»
+        participant Fac as EnemyFactory<br/>«Factory»
+        participant Level as LevelDefinition<br/>«Factory Method»
+        participant Bus as EventBus<br/>«Observer: subject»
+    end
+    box rgb(245,230,245) Server: adapter and repository
+        participant Repo as GameRepository<br/>(GameRegistry «Singleton»)
+        participant Asm as GameStateAssembler<br/>«Adapter»
+    end
+
+    Player->>Choose: fills name, maze, level, optional seed, presses Start
+    activate Choose
+    Note right of Choose: NM1: Start stays disabled until the form is valid (S2).<br/>Story mode: StoryLauncher makes the same call (ST2)
+    Choose->>Choose: errors.clear(), starting = true, story.quit()
+    Choose->>Port: start(request): Observable of gameId
+    activate Port
+    Port->>Store: start(request, done)
+    activate Store
+    Store->>Api: start(request)
+    activate Api
+    Api->>Ctrl: POST /api/games {playerName, mazeId, level, seed?}
+    activate Ctrl
+    Note right of Ctrl: @Valid: blank field gives 400 (A3)
+    Ctrl->>Facade: start(request)
+    activate Facade
+
+    Facade->>Cat: load(mazeId)
+    Cat-->>Facade: Maze (unknown id: UnknownMazeException, 400)
+    Facade->>Lvl: get(level)
+    Lvl-->>Facade: LevelDefinition (case-insensitive, unknown: 400)
+    Facade->>Facade: seed = request seed or System.nanoTime(),<br/>gameId = random UUID (C3)
+
+    Note over Facade,Builder: createGame(gameId, mazeId, playerName, maze, level, seed)
+    Facade->>Builder: new GameSessionBuilder(enemyFactory)<br/>.gameId().maze().level().seed().build()
+    activate Builder
+    Builder->>Builder: SeededRandomSource(seed), Hero on the entrance (B2)
+    Builder->>Fac: create(maze, level, level.enemyCount(), random)
+    activate Fac
+    Note right of Fac: EnemyPlacer.place: one nextInt per enemy,<br/>FLOOR cells at least 6 steps from the entrance (R17)
+    loop each enemy
+        Fac->>Level: newStrategy()
+        Level-->>Fac: EnemyMovementStrategy (Random, Greedy or ShortestPath)
+        Fac->>Fac: new Enemy(position, strategy)
+    end
+    Fac-->>Builder: List of Enemy
+    deactivate Fac
+    Builder-->>Facade: GameSession (turn 0, 3 lives)
+    deactivate Builder
+
+    Facade->>Bus: new EventBus()
+    Facade->>Bus: subscribe(HudProjector)
+    Facade->>Bus: subscribe(TurnEventLog)
+    Facade->>Bus: subscribe(ExplorationTracker)
+    Note right of Bus: Observers in this order. The tracker reveals the cells<br/>round the entrance at once. A new observer is one more line
+    Facade->>Facade: new GemSpawner(p, G), new TurnEngine(bus, gemSpawner),<br/>new LiveGame(...)
+
+    Facade->>Repo: save(liveGame)
+    Note right of Repo: InMemoryGameRepository puts it in<br/>GameRegistry.getInstance(), a ConcurrentHashMap
+    Facade->>Asm: toDto(liveGame)
+    Asm-->>Facade: GameStateDto (fog applied, status RUNNING)
+    Facade-->>Ctrl: GameStateDto
+    deactivate Facade
+    Ctrl-->>Api: 201 Created, Location: /api/games/{id}, GameStateDto (A2)
+    deactivate Ctrl
+    Api-->>Store: GameStateDto
+    deactivate Api
+    Store->>Store: state.set(dto)
+    Store-)Api: hud(gameId): sent, not awaited
+    Store-->>Port: done(gameId)
+    deactivate Store
+    Port-->>Choose: emits gameId
+    deactivate Port
+    Choose->>Choose: router.navigate(/game/{id})
+    Note right of Choose: Server refused (400): the interceptor already showed the<br/>message, the error branch sets starting = false (S10)
+    deactivate Choose
+    activate Api
+    Api->>Ctrl: GET /api/games/{id}/hud
+    Ctrl-->>Api: 200 OK, HudDto (same path as the move diagram)
+    Api--)Store: HudDto, may arrive after the page opened
+    deactivate Api
+    Store->>Store: hud.set(hud)
+    Note right of Store: The game page draws the maze and the HUD from the<br/>store's signals. Nothing was decided in the browser (D8)

@@ -7,7 +7,8 @@ package com.alexu.cse223.labyrinth.domain.events;
  * <p>The interface is sealed so an observer can use an exhaustive {@code switch}:
  * adding an event later makes the compiler point at every observer that needs updating.
  */
-public sealed interface DomainEvent permits LifeLost, GameEnded {
+public sealed interface DomainEvent
+        permits HeroMoved, LifeLost, GemCollected, TeleportedThroughLoophole, GameEnded {
 
     /**
      * The turn number in which the event happened.

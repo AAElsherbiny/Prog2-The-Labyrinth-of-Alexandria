@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.config</a> &gt; <span class="el_source">GameConfig.java</span></div><h1>GameConfig.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.config;
+
+import com.alexu.cse223.labyrinth.adapter.EventDtoMapper;
+import com.alexu.cse223.labyrinth.adapter.GameStateAssembler;
+import com.alexu.cse223.labyrinth.adapter.InMemoryMazeCatalog;
+import com.alexu.cse223.labyrinth.adapter.MazeCatalog;
+import com.alexu.cse223.labyrinth.domain.engine.EnemyPlacer;
+import com.alexu.cse223.labyrinth.domain.engine.VisibilityPolicy;
+import com.alexu.cse223.labyrinth.domain.pathfinding.BfsPathFinder;
+import com.alexu.cse223.labyrinth.domain.pathfinding.PathFinder;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Tells Spring how to create the objects whose classes carry no Spring annotation. This keeps the
+ * domain free of Spring: only this class knows both sides.
+ *
+ * &lt;p&gt;Each {@code @Bean} method creates one shared object. Its parameters are other beans, which
+ * Spring passes in automatically. Classes already marked {@code @Component} or {@code @Service}
+ * (levels, {@code LevelRegistry}, {@code EnemyFactory}, the facade) are not listed here.
+ *
+ * &lt;p&gt;Owner: C.
+ */
+@Configuration
+@EnableConfigurationProperties(GameSettings.class) // fills GameSettings from application.properties
+public class GameConfig {
+
+    /** Creates the configuration; Spring calls this once at start-up. */
+<span class="fc" id="L30">    public GameConfig() {</span>
+<span class="fc" id="L31">    }</span>
+
+    /**
+     * Creates the shared path search.
+     *
+     * @return the one path search, shared by the maze loader, enemy placement and HARD enemies
+     */
+    @Bean
+    public PathFinder pathFinder() {
+<span class="fc" id="L40">        return new BfsPathFinder();</span>
+    }
+
+    /**
+     * Creates the object that places enemies at the start of a game.
+     *
+     * @param pathFinder the shared path search
+     * @param settings   supplies the minimum distance from the entrance
+     * @return the object that chooses where enemies start
+     */
+    @Bean
+    public EnemyPlacer enemyPlacer(PathFinder pathFinder, GameSettings settings) {
+<span class="fc" id="L52">        return new EnemyPlacer(pathFinder, settings.enemyMinDistanceFromEntrance());</span>
+    }
+
+    /**
+     * Loads and validates the shipped mazes.
+     *
+     * @param pathFinder used to check that every maze exit is reachable
+     * @return the catalogue holding the shipped mazes
+     */
+    @Bean
+    public MazeCatalog mazeCatalog(PathFinder pathFinder) {
+<span class="fc" id="L63">        return InMemoryMazeCatalog.withShippedMazes(pathFinder);</span>
+    }
+
+    /**
+     * Creates the rule that decides what the player can see.
+     *
+     * @param settings supplies the vision radius
+     * @return the fog-of-war rule
+     */
+    @Bean
+    public VisibilityPolicy visibilityPolicy(GameSettings settings) {
+<span class="fc" id="L74">        return new VisibilityPolicy(settings.visionRadius());</span>
+    }
+
+    /**
+     * Creates the builder of game-state DTOs.
+     *
+     * @param visibility the fog-of-war rule
+     * @return the adapter that builds the game-state DTO
+     */
+    @Bean
+    public GameStateAssembler gameStateAssembler(VisibilityPolicy visibility) {
+<span class="fc" id="L85">        return new GameStateAssembler(visibility);</span>
+    }
+
+    /**
+     * Creates the mapper for the events of a turn.
+     *
+     * @return the adapter that turns domain events into DTOs
+     */
+    @Bean
+    public EventDtoMapper eventDtoMapper() {
+<span class="fc" id="L95">        return new EventDtoMapper();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

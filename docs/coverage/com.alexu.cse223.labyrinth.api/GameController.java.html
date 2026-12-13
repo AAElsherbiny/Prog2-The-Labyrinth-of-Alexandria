@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GameController.java</span></div><h1>GameController.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import com.alexu.cse223.labyrinth.api.dto.GameStateDto;
+import com.alexu.cse223.labyrinth.api.dto.HudDto;
+import com.alexu.cse223.labyrinth.api.dto.MazeSummaryDto;
+import com.alexu.cse223.labyrinth.api.dto.MoveRequest;
+import com.alexu.cse223.labyrinth.api.dto.MoveResultDto;
+import com.alexu.cse223.labyrinth.api.dto.StartGameRequest;
+import com.alexu.cse223.labyrinth.facade.GameFacade;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+/**
+ * The HTTP face of the game: eight endpoints under {@code /api}, each translating one request
+ * into one {@link GameFacade} call.
+ *
+ * &lt;p&gt;The controller contains no game logic and no error handling. Every failure is an exception
+ * thrown by the facade and turned into a status code and an {@code ErrorDto} by
+ * {@code GlobalExceptionHandler}.
+ *
+ * &lt;p&gt;Owner: D.
+ */
+@RestController
+@RequestMapping(&quot;/api&quot;)
+public class GameController {
+
+    private final GameFacade facade;
+
+    /**
+     * Creates the controller.
+     *
+     * @param facade the only collaborator; every endpoint delegates to it, never null
+     * @throws NullPointerException if {@code facade} is null
+     */
+<span class="fc" id="L48">    public GameController(GameFacade facade) {</span>
+<span class="fc" id="L49">        this.facade = Objects.requireNonNull(facade, &quot;facade&quot;);</span>
+<span class="fc" id="L50">    }</span>
+
+    /**
+     * {@code GET /api/levels}: lists the level ids a game can be started with. A new
+     * {@code LevelDefinition} bean appears here with no change to this class.
+     *
+     * @return the level ids in registration order, for example {@code [&quot;EASY&quot;,&quot;MEDIUM&quot;,&quot;HARD&quot;]},
+     *         status 200
+     */
+    @GetMapping(&quot;/levels&quot;)
+    public List&lt;String&gt; levels() {
+<span class="fc" id="L61">        return facade.levels();</span>
+    }
+
+    /**
+     * {@code GET /api/mazes}: lists the mazes a game can be started on.
+     *
+     * @return one summary per maze, status 200
+     */
+    @GetMapping(&quot;/mazes&quot;)
+    public List&lt;MazeSummaryDto&gt; mazes() {
+<span class="fc" id="L71">        return facade.mazes();</span>
+    }
+
+    /**
+     * {@code POST /api/games}: starts a new game.
+     *
+     * @param request player name, maze id, level id and optional seed; validated before the call, so a blank required field gives 400
+     * @return status 201 with the new state in the body and a {@code Location} header pointing to
+     *         {@code /api/games/{id}}
+     * @throws com.alexu.cse223.labyrinth.adapter.UnknownMazeException if the maze id is unknown
+     *         (mapped to 400)
+     * @throws com.alexu.cse223.labyrinth.domain.strategy.UnknownLevelException if the level id is
+     *         unknown (mapped to 400)
+     */
+    @PostMapping(&quot;/games&quot;)
+    public ResponseEntity&lt;GameStateDto&gt; start(@Valid @RequestBody StartGameRequest request) {
+<span class="fc" id="L87">        GameStateDto state = facade.start(request);</span>
+<span class="fc" id="L88">        URI location = ServletUriComponentsBuilder.fromCurrentRequest()</span>
+<span class="fc" id="L89">                .path(&quot;/{id}&quot;)</span>
+<span class="fc" id="L90">                .buildAndExpand(state.gameId())</span>
+<span class="fc" id="L91">                .toUri();</span>
+<span class="fc" id="L92">        return ResponseEntity.created(location).body(state);</span>
+    }
+
+    /**
+     * {@code GET /api/games/{id}}: returns a game's current state.
+     *
+     * @param id the game id from the URL
+     * @return the state, status 200
+     * @throws com.alexu.cse223.labyrinth.facade.GameNotFoundException if no game has this id
+     *         (mapped to 404)
+     */
+    @GetMapping(&quot;/games/{id}&quot;)
+    public GameStateDto get(@PathVariable String id) {
+<span class="fc" id="L105">        return facade.get(id);</span>
+    }
+
+    /**
+     * {@code POST /api/games/{id}/moves}: plays one turn.
+     *
+     * @param id   the game id from the URL
+     * @param body the direction to move; required
+     * @return the state after the turn and that turn's events, status 200
+     * @throws com.alexu.cse223.labyrinth.facade.GameNotFoundException if no game has this id
+     *         (404)
+     * @throws com.alexu.cse223.labyrinth.domain.engine.IllegalMoveException if the move hits a
+     *         wall or leaves the grid (400)
+     * @throws com.alexu.cse223.labyrinth.domain.engine.GameFinishedException if the game has
+     *         ended (409)
+     */
+    @PostMapping(&quot;/games/{id}/moves&quot;)
+    public MoveResultDto move(@PathVariable String id, @Valid @RequestBody MoveRequest body) {
+<span class="fc" id="L123">        return facade.move(id, body.direction());</span>
+    }
+
+    /**
+     * {@code GET /api/games/{id}/hud}: returns the HUD values.
+     *
+     * @param id the game id from the URL
+     * @return lives, position, turn, gems, level and compass bearing, status 200
+     * @throws com.alexu.cse223.labyrinth.facade.GameNotFoundException if no game has this id
+     *         (404)
+     */
+    @GetMapping(&quot;/games/{id}/hud&quot;)
+    public HudDto hud(@PathVariable String id) {
+<span class="fc" id="L136">        return facade.hud(id);</span>
+    }
+
+    /**
+     * {@code POST /api/games/{id}/restart}: restarts a game with the same maze, level and seed.
+     *
+     * @param id the game id from the URL
+     * @return the fresh state, status 200
+     * @throws com.alexu.cse223.labyrinth.facade.GameNotFoundException if no game has this id
+     *         (404)
+     */
+    @PostMapping(&quot;/games/{id}/restart&quot;)
+    public GameStateDto restart(@PathVariable String id) {
+<span class="fc" id="L149">        return facade.restart(id);</span>
+    }
+
+    /**
+     * {@code DELETE /api/games/{id}}: deletes a game.
+     *
+     * @param id the game id from the URL
+     * @throws com.alexu.cse223.labyrinth.facade.GameNotFoundException if no game has this id
+     *         (404)
+     */
+    @DeleteMapping(&quot;/games/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable String id) {
+<span class="fc" id="L162">        facade.delete(id);</span>
+<span class="fc" id="L163">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

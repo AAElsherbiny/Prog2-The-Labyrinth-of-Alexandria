@@ -1,0 +1,108 @@
+%% Sequence diagram: a move where an enemy catches the hero (life lost, maybe game over)
+%% R/E/HUD numbers refer to DECISIONS.md.
+sequenceDiagram
+    autonumber
+
+    box rgb(230,240,255) Client: Angular
+        actor Player
+        participant Page as GamePageComponent
+        participant Store as GameStore
+        participant Api as GameApiService<br/>«Facade, client side»
+        participant Hud as HudComponent
+    end
+    box rgb(255,240,220) Server: api and facade
+        participant Ctrl as GameController
+        participant Facade as GameFacadeImpl<br/>«Facade»
+    end
+    box rgb(225,245,225) Server: domain
+        participant Engine as TurnEngine
+        participant Strat as EnemyMovementStrategy<br/>«Strategy»
+        participant Bus as EventBus<br/>«Observer: subject»
+        participant Track as ExplorationTracker<br/>«Observer»
+    end
+    box rgb(245,230,245) Server: adapter
+        participant Proj as HudProjector<br/>«Observer, Adapter»
+        participant Log as TurnEventLog<br/>«Observer»
+        participant Asm as GameStateAssembler and<br/>EventDtoMapper «Adapter»
+    end
+
+    Note over Player,Asm: Before: game RUNNING, the hero steps onto a FLOOR cell next to an enemy, no gem there
+
+    Player->>Page: presses an arrow key
+    activate Page
+    Page->>Store: move(direction)
+    activate Store
+    Store->>Api: move(gameId, direction)
+    activate Api
+    Api->>Ctrl: POST /api/games/{id}/moves {"direction": ...}
+    activate Ctrl
+    Ctrl->>Facade: move(id, direction)
+    activate Facade
+    Note over Facade: find, synchronized (liveGame), not finished<br/>(as in the gem-pickup diagram, steps 7 to 9)
+    Facade->>Engine: playTurn(session, direction)
+    activate Engine
+    Engine->>Engine: legal move, turn + 1, hero.moveTo(target), add HeroMoved
+    Engine->>Engine: plain FLOOR: no cell effect, no enemy on it yet
+    Note right of Engine: If the hero walks into an enemy (or a well) instead, the same<br/>life loss happens here and no enemy moves this turn
+
+    loop each enemy, in list order (R2)
+        Engine->>Strat: nextPosition(MoveContext(enemy position, hero position, canEnter, random))
+        activate Strat
+        Strat-->>Engine: next Position
+        deactivate Strat
+        Engine->>Engine: re-check canEnter, enemy.moveTo(p)
+    end
+    Note right of Engine: One enemy steps onto the hero's cell
+
+    Engine->>Engine: collision re-check: contact (R4: a swap counts too)
+    Engine->>Engine: hero.loseLife(), hero back to the entrance,<br/>every enemy back to its start cell (resetToStart),<br/>add LifeLost(turn, livesRemaining)
+    Note right of Engine: At most one life per turn: enemies never stand<br/>on the entrance (R6, R13)
+
+    alt livesRemaining is 0
+        Engine->>Engine: outcome = LOST, add GameEnded(turn, LOST)
+        Note right of Engine: The game is over: no gem spawns (R14)
+    else lives left
+        Engine->>Engine: gemSpawner.trySpawn(...) as usual (G2)
+    end
+
+    loop each event, in order: HeroMoved, LifeLost, maybe GameEnded (E4)
+        Engine->>Bus: publish(event)
+        activate Bus
+        Bus->>Proj: onEvent(event)
+        Note right of Proj: lives, position back at the entrance,<br/>status LOST if GameEnded
+        Bus->>Log: onEvent(event)
+        Bus->>Track: onEvent(event)
+        Note right of Track: reveals round the stepped-on cell and the entrance (V3)
+        deactivate Bus
+    end
+    Engine-->>Facade: return
+    deactivate Engine
+
+    Facade->>Log: drain()
+    Log-->>Facade: [HeroMoved, LifeLost, maybe GameEnded]
+    Facade->>Asm: toDto(each event), toDto(liveGame)
+    Asm-->>Facade: EventDtos, GameStateDto (status RUNNING, or LOST with a ScoreDto)
+    Facade-->>Ctrl: MoveResultDto(state, events)
+    deactivate Facade
+    Ctrl-->>Api: 200 OK, MoveResultDto as JSON
+    deactivate Ctrl
+    Api-->>Store: MoveResultDto
+    deactivate Api
+
+    Store->>Store: state.set(result.state)
+    loop each EventDto
+        Store-)Hud: events$.next(event)
+    end
+    Note right of Hud: LifeLost: hearts shake, the edges pulse red, a screen-reader<br/>message is announced. Reduced motion: a static tint (HUD5)
+    Store->>Api: hud(gameId), GET /api/games/{id}/hud (A6)
+    Api-->>Store: HudDto from HudProjector
+    Store->>Store: hud.set(hud)
+    Store-->>Page: state and hud signals changed
+    deactivate Store
+    Page->>Hud: [hud] input: one heart fewer
+
+    opt status is LOST
+        Page->>Page: shows FinishPanelComponent: "Game over", score (S8, S11)
+        Note right of Page: From now on the store sends no more moves (S5 change).<br/>The client only reports the server's verdict (D8)
+    end
+    deactivate Page

@@ -1,0 +1,62 @@
+---
+title: 1. Domain model - the maze and the hero
+---
+classDiagram
+    direction LR
+    class Maze {
+        -CellType[][] grid
+        -Map~Position,Position~ loopholePairs
+        +Maze(CellType[][] grid, Map loopholePairs)
+        +width() int
+        +height() int
+        +isInside(Position p) boolean
+        +cellAt(Position p) CellType
+        +isWalkable(Position p) boolean
+        +isEnemyWalkable(Position p) boolean
+        +entrance() Position
+        +exits() List~Position~
+        +loopholePartner(Position p) Optional~Position~
+        +positionsOf(CellType type) List~Position~
+    }
+    class Hero {
+        +int START_LIVES = 3$
+        +int MAX_LIVES = 5$
+        -Position position
+        -int lives
+        +Hero(Position start)
+        +position() Position
+        +moveTo(Position target) void
+        +lives() int
+        +isAlive() boolean
+        +loseLife() void
+        +gainLife() boolean
+    }
+    class Position {
+        <<record>>
+        +int x
+        +int y
+        +move(Direction d) Position
+        +manhattanDistance(Position other) int
+    }
+    class Direction {
+        <<enumeration>>
+        UP
+        DOWN
+        LEFT
+        RIGHT
+        +dx() int
+        +dy() int
+    }
+    class CellType {
+        <<enumeration>>
+        WALL
+        FLOOR
+        ENTRANCE
+        EXIT
+        WELL
+        LOOPHOLE
+    }
+    Maze "1" *-- "*" CellType : grid of
+    Maze ..> Position : uses
+    Hero --> "1" Position : stands on
+    Position ..> Direction : move(d)

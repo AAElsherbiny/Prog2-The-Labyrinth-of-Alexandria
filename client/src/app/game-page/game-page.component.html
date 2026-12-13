@@ -1,0 +1,37 @@
+@if (store.state(); as state) {
+  <div class="toolbar">
+    <app-view-toggle />
+    <app-fullscreen-button (toggle)="toggleFullscreen()" />
+  </div>
+
+  <!-- The HUD lies over the maze, so both share one wrapper the size of the maze -->
+  <div class="stage">
+    <app-maze-view [state]="state" [theme]="view.theme()" [mode]="view.mode()"
+                   (renderFailed)="view.setMode('2d')" />
+    @if (store.hud(); as hud) {
+      <app-hud [hud]="hud" />
+    }
+    <!-- Story mode's secrets (EG1 to EG3): knock messages and the secret cards -->
+    <app-secrets [state]="state" [paused]="paused()" />
+    <!-- The end panel: the client never decides who won, it shows the status the server sent -->
+    <app-game-end [state]="state" (restart)="store.restart()" />
+    <!-- The pause menu (S13): Escape while the game runs -->
+    @if (paused() && state.status === 'RUNNING') {
+      <app-pause-menu [chapter]="chapterLabel()" (resume)="paused.set(false)"
+                      (restart)="restartFromPause()" (mainMenu)="mainMenu()" />
+    }
+  </div>
+
+  <!-- On-screen arrows for mouse and touch users; they do exactly what the keyboard does -->
+  <div class="pad">
+    <button type="button" class="up" aria-label="Move up" (click)="move('UP')">&#8593;</button>
+    <button type="button" class="left" aria-label="Move left" (click)="move('LEFT')">&#8592;</button>
+    <button type="button" class="down" aria-label="Move down" (click)="move('DOWN')">&#8595;</button>
+    <button type="button" class="right" aria-label="Move right" (click)="move('RIGHT')">&#8594;</button>
+  </div>
+} @else {
+  <p class="status-message">
+    {{ errors.message() ? 'There is no game to show.' : 'Loading the game…' }}
+    <button type="button" (click)="newGame()">New game</button>
+  </p>
+}

@@ -1,0 +1,64 @@
+---
+title: 3. Events - the Observer pattern
+---
+classDiagram
+    direction TB
+    class EventPublisher {
+        <<interface>>
+        +subscribe(GameObserver observer) void
+        +unsubscribe(GameObserver observer) void
+        +publish(DomainEvent event) void
+    }
+    class EventBus {
+        -CopyOnWriteArrayList~GameObserver~ observers
+        +subscribe(GameObserver observer) void
+        +unsubscribe(GameObserver observer) void
+        +publish(DomainEvent event) void
+    }
+    class GameObserver {
+        <<interface>>
+        +onEvent(DomainEvent event) void
+    }
+    class DomainEvent {
+        <<sealed interface>>
+        +turn() int
+    }
+    class HeroMoved {
+        <<record>>
+        +int turn
+        +Position from
+        +Position to
+    }
+    class LifeLost {
+        <<record>>
+        +int turn
+        +int livesRemaining
+    }
+    class GemCollected {
+        <<record>>
+        +int turn
+        +Position position
+        +int livesAfter
+    }
+    class TeleportedThroughLoophole {
+        <<record>>
+        +int turn
+        +Position from
+        +Position to
+    }
+    class GameEnded {
+        <<record>>
+        +int turn
+        +GameOutcome outcome
+    }
+    class TurnEngine
+    EventPublisher <|.. EventBus
+    EventBus o-- "0..*" GameObserver : notifies in order
+    TurnEngine --> EventPublisher : publish(event)
+    EventPublisher ..> DomainEvent : delivers
+    GameObserver ..> DomainEvent : receives
+    DomainEvent <|.. HeroMoved
+    DomainEvent <|.. LifeLost
+    DomainEvent <|.. GemCollected
+    DomainEvent <|.. TeleportedThroughLoophole
+    DomainEvent <|.. GameEnded

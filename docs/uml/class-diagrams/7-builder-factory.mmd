@@ -1,0 +1,62 @@
+---
+title: 7. Builder and Factory - how a game and its enemies are created
+---
+classDiagram
+    direction TB
+    class GameFacadeImpl
+    class GameSessionBuilder {
+        -EnemyFactory enemyFactory
+        -Maze maze
+        -LevelDefinition level
+        -Long seed
+        -String gameId
+        -RandomSource randomSource
+        -Integer enemyCount
+        +GameSessionBuilder(EnemyFactory enemyFactory)
+        +maze(Maze maze) GameSessionBuilder
+        +level(LevelDefinition level) GameSessionBuilder
+        +seed(long seed) GameSessionBuilder
+        +gameId(String gameId) GameSessionBuilder
+        +randomSource(RandomSource randomSource) GameSessionBuilder
+        +enemyCount(int enemyCount) GameSessionBuilder
+        +build() GameSession
+    }
+    class GameSession
+    class EnemyFactory {
+        -EnemyPlacer placer
+        +EnemyFactory(EnemyPlacer placer)
+        +create(Maze maze, LevelDefinition level, int count, RandomSource random) List~Enemy~
+    }
+    class LevelRegistry {
+        -Map~String, LevelDefinition~ byId
+        +LevelRegistry(List~LevelDefinition~ levels)
+        +get(String id) LevelDefinition
+        +ids() List~String~
+    }
+    class LevelDefinition {
+        <<interface>>
+        +id() String
+        +enemyCount() int
+        +newStrategy() EnemyMovementStrategy
+    }
+    class EasyLevel
+    class MediumLevel
+    class HardLevel
+    class EnemyMovementStrategy {
+        <<interface>>
+    }
+
+    GameFacadeImpl ..> GameSessionBuilder : new, then calls the steps (director)
+    GameFacadeImpl --> "1" LevelRegistry
+    GameSessionBuilder --> "1" EnemyFactory
+    GameSessionBuilder ..> GameSession : builds
+    EnemyFactory ..> LevelDefinition : newStrategy() per enemy
+    LevelRegistry o-- "1..*" LevelDefinition
+    LevelDefinition <|.. EasyLevel
+    LevelDefinition <|.. MediumLevel
+    LevelDefinition <|.. HardLevel
+    LevelDefinition ..> EnemyMovementStrategy : creates
+
+    note for GameSessionBuilder "Builder: optional parts, one build()"
+    note for LevelDefinition "Factory Method: each level decides its strategy"
+    note for EnemyFactory "Factory: the only place enemies are created"

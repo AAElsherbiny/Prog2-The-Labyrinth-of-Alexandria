@@ -1,0 +1,8 @@
+@if (errors.message(); as message) {
+  <div class="backdrop" (click)="close()">
+    <div class="popup" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <p class="popup-text">{{ message }}</p>
+      <p class="popup-hint">Press any key or click outside to close.</p>
+    </div>
+  </div>
+}

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import com.alexu.cse223.labyrinth.adapter.UnknownMazeException;
+import com.alexu.cse223.labyrinth.api.dto.ErrorDto;
+import com.alexu.cse223.labyrinth.domain.engine.GameFinishedException;
+import com.alexu.cse223.labyrinth.domain.engine.IllegalMoveException;
+import com.alexu.cse223.labyrinth.domain.strategy.UnknownLevelException;
+import com.alexu.cse223.labyrinth.facade.GameNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Turns every exception that escapes a controller into an HTTP status and an {@link ErrorDto}.
+ *
+ * &lt;p&gt;Controllers throw and never catch, so all error handling lives in this one class. Every
+ * response has the same JSON shape, and none ever contains a stack trace.
+ *
+ * &lt;p&gt;Owner: D.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    /** Creates the handler; Spring calls this once at start-up. */
+<span class="fc" id="L34">    public GlobalExceptionHandler() {</span>
+<span class="fc" id="L35">    }</span>
+
+<span class="fc" id="L37">    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);</span>
+
+    /**
+     * Maps client mistakes about the game itself to 400 Bad Request.
+     *
+     * @param ex      a wall move, an unknown maze id or an unknown level id
+     * @param request the failing request, used for the {@code path} field
+     * @return status 400 with the exception's own message
+     */
+    @ExceptionHandler({IllegalMoveException.class, UnknownMazeException.class,
+            UnknownLevelException.class})
+    public ResponseEntity&lt;ErrorDto&gt; handleBadRequest(RuntimeException ex,
+                                                     HttpServletRequest request) {
+<span class="fc" id="L50">        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);</span>
+    }
+
+    /**
+     * Maps failed {@code @Valid} checks (for example a missing player name) to 400.
+     *
+     * @param ex      carries one field error per violated constraint
+     * @param request the failing request
+     * @return status 400 whose message lists each bad field, for example
+     *         {@code &quot;playerName: must not be blank&quot;}
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorDto&gt; handleValidation(MethodArgumentNotValidException ex,
+                                                     HttpServletRequest request) {
+<span class="fc" id="L64">        String message = ex.getBindingResult().getFieldErrors().stream()</span>
+<span class="fc" id="L65">                .map(error -&gt; error.getField() + &quot;: &quot; + error.getDefaultMessage())</span>
+<span class="fc" id="L66">                .sorted()</span>
+<span class="fc" id="L67">                .collect(Collectors.joining(&quot;; &quot;));</span>
+<span class="fc" id="L68">        return build(HttpStatus.BAD_REQUEST, message, request);</span>
+    }
+
+    /**
+     * Maps an unreadable request body (broken JSON, or a value such as
+     * {@code &quot;direction&quot;:&quot;JUMP&quot;} that is not in the enum) to 400.
+     *
+     * @param ex      the parsing failure; its message is not shown because it exposes
+     *                library internals
+     * @param request the failing request
+     * @return status 400 with a fixed, generic message
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorDto&gt; handleUnreadableBody(HttpMessageNotReadableException ex,
+                                                         HttpServletRequest request) {
+<span class="fc" id="L83">        return build(HttpStatus.BAD_REQUEST,</span>
+                &quot;Malformed JSON, or a value that is not allowed (for example an unknown direction)&quot;,
+                request);
+    }
+
+    /**
+     * Maps an unknown game id to 404 Not Found.
+     *
+     * @param ex      thrown by the facade
+     * @param request the failing request
+     * @return status 404 with the exception's message
+     */
+    @ExceptionHandler(GameNotFoundException.class)
+    public ResponseEntity&lt;ErrorDto&gt; handleNotFound(GameNotFoundException ex,
+                                                   HttpServletRequest request) {
+<span class="fc" id="L98">        return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);</span>
+    }
+
+    /**
+     * Maps a move on a finished game to 409 Conflict: the request is well formed, but the
+     * game's current state forbids it.
+     *
+     * @param ex      thrown by the engine
+     * @param request the failing request
+     * @return status 409 with the exception's message, for example &quot;Game g1 is already WON&quot;
+     */
+    @ExceptionHandler(GameFinishedException.class)
+    public ResponseEntity&lt;ErrorDto&gt; handleFinished(GameFinishedException ex,
+                                                   HttpServletRequest request) {
+<span class="fc" id="L112">        return build(HttpStatus.CONFLICT, ex.getMessage(), request);</span>
+    }
+
+    /**
+     * Catches everything not handled above.
+     *
+     * &lt;p&gt;Spring's own web exceptions (wrong HTTP method, unsupported media type, unknown URL)
+     * already carry the right status, so that status is kept. Anything else is a bug: it is
+     * logged in full on the server and answered with 500 and a generic message.
+     *
+     * @param ex      any other exception
+     * @param request the failing request
+     * @return the framework exception's own status, or 500 for a real bug
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorDto&gt; handleAny(Exception ex, HttpServletRequest request) {
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (ex instanceof ErrorResponse framework) {</span>
+<span class="fc" id="L129">            HttpStatus status = HttpStatus.resolve(framework.getStatusCode().value());</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">            if (status != null) {</span>
+<span class="fc" id="L131">                return build(status, framework.getBody().getDetail(), request);</span>
+            }
+        }
+<span class="fc" id="L134">        LOG.error(&quot;Unexpected error on {}&quot;, request.getRequestURI(), ex);</span>
+<span class="fc" id="L135">        return build(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Internal server error&quot;, request);</span>
+    }
+
+    private static ResponseEntity&lt;ErrorDto&gt; build(HttpStatus status, String message,
+                                                  HttpServletRequest request) {
+<span class="fc" id="L140">        ErrorDto body = new ErrorDto(Instant.now(), status.value(), status.getReasonPhrase(),</span>
+<span class="fc" id="L141">                message, request.getRequestURI());</span>
+<span class="fc" id="L142">        return ResponseEntity.status(status).body(body);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

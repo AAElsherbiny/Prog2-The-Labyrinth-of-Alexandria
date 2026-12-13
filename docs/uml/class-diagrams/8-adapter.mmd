@@ -1,0 +1,36 @@
+---
+title: 8. Adapter - domain events to the HUD the API promises
+---
+classDiagram
+    direction TB
+    class LiveGame {
+        <<record>>
+    }
+    class EventBus
+    class GameObserver {
+        <<interface>>
+        +onEvent(DomainEvent event) void
+    }
+    class HudProjector {
+        -Position entrance
+        -List~Position~ exits
+        -String level
+        -int lives
+        -Position position
+        -int turn
+        -int gemsCollected
+        -String status
+        +HudProjector(Position entrance, List~Position~ exits, String level)
+        +onEvent(DomainEvent event) void
+        +currentHud() HudDto
+    }
+    class HudDto {
+        <<record>>
+    }
+
+    EventBus o-- "0..*" GameObserver : notifies in order
+    GameObserver <|.. HudProjector
+    LiveGame --> "1" HudProjector
+    HudProjector ..> HudDto : adapts events to
+
+    note for HudProjector "Adapter: the bus knows only GameObserver; the API needs a HudDto"

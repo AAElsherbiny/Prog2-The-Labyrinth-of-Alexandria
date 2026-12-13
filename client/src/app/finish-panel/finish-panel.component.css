@@ -1,0 +1,70 @@
+/* Laid over the maze view: the host fills the stage (position: relative). */
+:host {
+  --brass: #c9a45c;
+  --brass-bright: #f0d48e;
+  --panel: rgba(28, 20, 13, 0.94);
+  --ink: #eadcc0;
+  position: absolute; inset: 0; z-index: 5;
+  display: grid; place-items: center; padding: 16px;
+  color: var(--ink);
+}
+.defs { position: absolute; }
+.scrim { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(8, 5, 3, 0.45), rgba(8, 5, 3, 0.85));
+         backdrop-filter: blur(2px); animation: fade 0.4s ease-out both; }
+.panel {
+  position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto;
+  padding: 22px 26px 24px; text-align: center;
+  background: linear-gradient(180deg, rgba(48, 34, 21, 0.96), var(--panel));
+  border: 1px solid var(--brass); border-radius: 14px;
+  box-shadow: 0 0 0 4px rgba(20, 14, 9, 0.9), 0 0 0 5px rgba(201, 164, 92, 0.35), 0 24px 60px rgba(0, 0, 0, 0.7);
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.panel.won { --accent: var(--brass-bright); }
+.panel.lost { --accent: #e0846c; }
+.eyebrow { margin: 0 0 4px; font-family: var(--font-display, Cinzel, serif); font-size: 12px; letter-spacing: 0.18em;
+           text-transform: uppercase; color: var(--brass); }
+.crest svg { width: 64px; height: 40px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round;
+             stroke-linejoin: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 50%, transparent)); }
+h2 { margin: 2px 0 4px; font-family: var(--font-display, Cinzel, serif); font-weight: 700; font-size: clamp(24px, 4vw, 32px);
+     letter-spacing: 0.04em; color: var(--accent); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6); }
+.line { margin: 0 0 16px; font-style: italic; color: color-mix(in srgb, var(--ink) 80%, transparent); min-height: 1.2em; }
+.stats { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px;
+            border: 1px solid rgba(201, 164, 92, 0.35); border-radius: 10px;
+            background: linear-gradient(180deg, rgba(255, 236, 190, 0.06), rgba(0, 0, 0, 0.2)); }
+.icon { width: 32px; height: 32px; }
+.heart { fill: url(#finish-heart); stroke: var(--brass); stroke-width: 1.1; }
+.heart.empty { fill: rgba(30, 18, 10, 0.6); }
+.line-icon { fill: none; stroke: var(--brass-bright); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.line-icon .sand { fill: var(--brass); stroke: none; }
+.value { font-family: var(--font-display, Cinzel, serif); font-size: 22px; font-weight: 700; color: var(--brass-bright);
+         font-variant-numeric: tabular-nums; }
+.label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+.breakdown { width: 100%; margin: 0 0 18px; border-collapse: collapse; font-size: 14px; }
+.breakdown th, .breakdown td { padding: 5px 6px; border-bottom: 1px solid rgba(201, 164, 92, 0.2); text-align: right;
+                               font-variant-numeric: tabular-nums; }
+.breakdown th[scope="row"], .breakdown thead th:first-child { text-align: left; font-weight: normal; }
+.breakdown thead th { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); font-weight: normal; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.badges { list-style: none; margin: 0 0 12px; padding: 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.badges li { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border: 1px solid var(--brass);
+             border-radius: 999px; font-family: var(--font-display, Cinzel, serif); font-size: 14px; color: var(--brass-bright); }
+/* The story's last panel holds the breakdown too: tighter, so it fits over the maze. */
+.finale { padding: 14px 20px 16px; }
+.finale .crest { display: none; }
+.finale h2 { font-size: 26px; }
+.finale .line { margin-bottom: 10px; }
+.finale .stats { margin-bottom: 10px; }
+.finale .stats li { padding: 6px 4px; }
+.finale .icon { width: 24px; height: 24px; }
+.finale .value { font-size: 18px; }
+.finale .breakdown { margin-bottom: 12px; font-size: 13px; }
+.finale .breakdown th, .finale .breakdown td { padding: 3px 6px; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 520px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .panel { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .scrim, .panel { animation: none; } }

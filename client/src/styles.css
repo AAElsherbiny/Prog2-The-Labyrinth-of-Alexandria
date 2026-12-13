@@ -1,0 +1,32 @@
+/*
+ * The Labyrinth of Alexandria: global styles (decision U7 in DECISIONS.md).
+ *
+ * The look of every page round the maze lives in styles/labyrinth.css: colours, fonts, buttons,
+ * form controls and the shared classes (.panel, .status-message, .error-banner, .field-error).
+ *
+ * RULE FOR EVERYONE: never write a raw colour in a component CSS file. Use a variable from
+ * labyrinth.css. If you need a colour that does not exist, add it there and tell the team.
+ */
+@import './styles/labyrinth.css';
+
+/*
+ * Older names, still read by components that predate labyrinth.css (error popup, game page).
+ * They point at the new palette, so those components follow the new look without changes.
+ */
+:root {
+  --border: var(--line);
+  --text-muted: var(--muted);
+  --terracotta: var(--danger);
+
+  /* Sizes, not colours */
+  --radius: 8px;
+}
+
+/* Form labels: the text above a field */
+label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}

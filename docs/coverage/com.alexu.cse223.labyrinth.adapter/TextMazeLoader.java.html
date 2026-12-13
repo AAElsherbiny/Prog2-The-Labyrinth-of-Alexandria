@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TextMazeLoader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">TextMazeLoader.java</span></div><h1>TextMazeLoader.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.pathfinding.PathFinder;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * Loads a maze from the plain-text grid format described in {@code docs/maze-format.md}.
+ * Every rule of that format is checked in {@link #load()}; nothing is silently repaired.
+ */
+public class TextMazeLoader implements MazeSource {
+    
+    /** Smallest allowed width or height, in cells. */
+    public static final int MIN_SIZE = 8;
+    /** Largest allowed width or height, in cells. */
+    public static final int MAX_SIZE = 40;
+
+    private static final String RESOURCE_DIR = &quot;/mazes/&quot;;
+
+    private final String name;
+    private final String text;
+    private final PathFinder pathFinder;
+
+
+    /**
+     * Creates a loader over maze text that is already in memory. Nothing is parsed or validated
+     * until {@link #load()} is called.
+     *
+     * @param name       label used in error messages (usually the maze id or file name)
+     * @param text       the whole maze file content
+     * @param pathFinder shared BFS used for the exit-reachability check
+     * @throws NullPointerException if any argument is null
+     */
+<span class="fc" id="L49">    public TextMazeLoader(String name, String text, PathFinder pathFinder) {</span>
+<span class="fc" id="L50">        this.name = Objects.requireNonNull(name);</span>
+<span class="fc" id="L51">        this.text = Objects.requireNonNull(text);</span>
+<span class="fc" id="L52">        this.pathFinder = Objects.requireNonNull(pathFinder);</span>
+<span class="fc" id="L53">    }</span>
+
+    /**
+     * Creates a loader for a shipped maze found at {@code /mazes/&lt;id&gt;.txt} on the classpath.
+     *
+     * @param id         maze id, the file name without {@code .txt}
+     * @param pathFinder shared BFS
+     * @return a loader ready to call {@link #load()}
+     * @throws InvalidMazeException if no such resource exists or it cannot be read
+     */
+    public static TextMazeLoader fromClasspath(String id, PathFinder pathFinder) {
+<span class="fc" id="L64">        String path = RESOURCE_DIR + id + &quot;.txt&quot;;</span>
+<span class="fc" id="L65">        try (InputStream in = TextMazeLoader.class.getResourceAsStream(path)) {</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (in == null) {</span>
+<span class="fc" id="L67">                throw new InvalidMazeException(&quot;Maze '&quot; + id + &quot;' not found (looked for &quot; + path + &quot;)&quot;);</span>
+            }
+<span class="fc" id="L69">            return new TextMazeLoader(id, new String(in.readAllBytes(), StandardCharsets.UTF_8), pathFinder);</span>
+<span class="nc" id="L70">        } catch (IOException e) {</span>
+<span class="nc" id="L71">            throw new InvalidMazeException(&quot;Cannot read maze '&quot; + id + &quot;': &quot; + e.getMessage());</span>
+        }
+    }
+
+    /**
+     * Parses and validates the text.
+     *
+     * @return a validated maze
+     * @throws InvalidMazeException on bad size, ragged rows, unknown characters, a wrong number of
+     *         entrances or exits, an unpaired loophole, or an exit the hero cannot reach by walking
+     *         and jumping through loopholes (walls and wells block)
+     */
+    @Override
+    public Maze load() {
+<span class="fc" id="L85">        List&lt;String&gt; rows = text.lines().toList();   // one trailing newline is ignored; other blank lines stay</span>
+<span class="fc" id="L86">        int height = rows.size();</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        int width = rows.isEmpty() ? 0 : rows.get(0).length();</span>
+<span class="fc" id="L88">        requireSize(&quot;width&quot;, width);</span>
+<span class="fc" id="L89">        requireSize(&quot;height&quot;, height);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (rows.get(y).length() != width) {</span>
+<span class="fc" id="L92">                throw error(&quot;row &quot; + y + &quot; has length &quot; + rows.get(y).length() + &quot;, expected &quot; + width);</span>
+            }
+        }
+
+<span class="fc" id="L96">        CellType[][] grid = new CellType[height][width];</span>
+<span class="fc" id="L97">        List&lt;Position&gt; entrances = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L98">        List&lt;Position&gt; exits = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L99">        Map&lt;Character, List&lt;Position&gt;&gt; loopholes = new TreeMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L103">                char c = rows.get(y).charAt(x);</span>
+<span class="fc" id="L104">                Position p = new Position(x, y);</span>
+<span class="fc bfc" id="L105" title="All 6 branches covered.">                switch (c) {</span>
+<span class="fc" id="L106">                    case '#' -&gt; grid[y][x] = CellType.WALL;</span>
+<span class="fc" id="L107">                    case '.' -&gt; grid[y][x] = CellType.FLOOR;</span>
+<span class="fc" id="L108">                    case 'S' -&gt; { grid[y][x] = CellType.ENTRANCE; entrances.add(p); }</span>
+<span class="fc" id="L109">                    case 'E' -&gt; { grid[y][x] = CellType.EXIT; exits.add(p); }</span>
+<span class="fc" id="L110">                    case 'W' -&gt; grid[y][x] = CellType.WELL;</span>
+                    default -&gt; {
+<span class="fc bfc" id="L112" title="All 4 branches covered.">                        if (c &lt; '1' || c &gt; '9') {</span>
+<span class="fc" id="L113">                            throw error(&quot;illegal character '&quot; + c + &quot;' at (&quot; + x + &quot;,&quot; + y + &quot;)&quot;);</span>
+                        }
+<span class="fc" id="L115">                        grid[y][x] = CellType.LOOPHOLE;</span>
+<span class="fc" id="L116">                        loopholes.computeIfAbsent(c, k -&gt; new ArrayList&lt;&gt;()).add(p);</span>
+                    }
+                }
+            }
+        }
+
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (entrances.size() != 1) {</span>
+<span class="fc" id="L123">            throw error(&quot;expected exactly one entrance 'S', found &quot; + entrances.size());</span>
+        }
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (exits.isEmpty()) {</span>
+<span class="fc" id="L126">            throw error(&quot;expected at least one exit 'E', found none&quot;);</span>
+        }
+
+<span class="fc" id="L129">        Map&lt;Position, Position&gt; partners = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        for (Map.Entry&lt;Character, List&lt;Position&gt;&gt; e : loopholes.entrySet()) {</span>
+<span class="fc" id="L131">            List&lt;Position&gt; pair = e.getValue();</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (pair.size() != 2) {</span>
+<span class="fc" id="L133">                throw error(&quot;loophole '&quot; + e.getKey() + &quot;' appears &quot; + pair.size() + &quot; times, expected exactly 2&quot;);</span>
+            }
+<span class="fc" id="L135">            partners.put(pair.get(0), pair.get(1));</span>
+<span class="fc" id="L136">            partners.put(pair.get(1), pair.get(0));</span>
+<span class="fc" id="L137">        }</span>
+
+<span class="fc" id="L139">        Maze maze = new Maze(grid, partners);</span>
+<span class="fc" id="L140">        Set&lt;Position&gt; starts = reachableStarts(maze, entrances.get(0), partners);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (Position exit : exits) {</span>
+<span class="fc" id="L142">            boolean reachable = starts.stream().anyMatch(s -&gt; canWalk(maze, s, exit));</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            if (!reachable) {</span>
+<span class="fc" id="L144">                throw error(&quot;exit at (&quot; + exit.x() + &quot;,&quot; + exit.y()</span>
+                        + &quot;) is not reachable from the entrance, even using loopholes (walls and wells block)&quot;);
+            }
+<span class="fc" id="L147">        }</span>
+<span class="fc" id="L148">        return maze;</span>
+    }
+
+    /**
+     * Every position the hero can be standing on at the start of a walk: the entrance, plus the
+     * partner of every loophole cell reachable on foot from an earlier start point.
+     */
+    private Set&lt;Position&gt; reachableStarts(Maze maze, Position entrance, Map&lt;Position, Position&gt; partners) {
+<span class="fc" id="L156">        Set&lt;Position&gt; starts = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L157">        Deque&lt;Position&gt; pending = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L158">        starts.add(entrance);</span>
+<span class="fc" id="L159">        pending.add(entrance);</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        while (!pending.isEmpty()) {</span>
+<span class="fc" id="L161">            Position s = pending.poll();</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            for (Map.Entry&lt;Position, Position&gt; e : partners.entrySet()) {</span>
+<span class="fc" id="L163">                Position loophole = e.getKey();</span>
+<span class="fc" id="L164">                Position arrival = e.getValue();</span>
+<span class="fc bfc" id="L165" title="All 6 branches covered.">                if (!loophole.equals(s) &amp;&amp; !starts.contains(arrival) &amp;&amp; canWalk(maze, s, loophole)) {</span>
+<span class="fc" id="L166">                    starts.add(arrival);</span>
+<span class="fc" id="L167">                    pending.add(arrival);</span>
+                }
+<span class="fc" id="L169">            }</span>
+<span class="fc" id="L170">        }</span>
+<span class="fc" id="L171">        return starts;</span>
+    }
+
+    /** Walk on FLOOR, ENTRANCE and EXIT only. The goal itself may be any cell, such as a loophole. */
+    private boolean canWalk(Maze maze, Position from, Position to) {
+<span class="fc bfc" id="L176" title="All 4 branches covered.">        return pathFinder.findPath(from, to, p -&gt; maze.isInside(p) &amp;&amp; isSafeToWalk(maze.cellAt(p)))</span>
+<span class="fc" id="L177">                .isPresent();</span>
+    }
+
+    private static boolean isSafeToWalk(CellType type) {
+<span class="fc bfc" id="L181" title="All 6 branches covered.">        return type == CellType.FLOOR || type == CellType.ENTRANCE || type == CellType.EXIT;</span>
+    }
+
+    private void requireSize(String what, int value) {
+<span class="fc bfc" id="L185" title="All 4 branches covered.">        if (value &lt; MIN_SIZE || value &gt; MAX_SIZE) {</span>
+<span class="fc" id="L186">            throw error(what + &quot; is &quot; + value + &quot;, must be between &quot; + MIN_SIZE + &quot; and &quot; + MAX_SIZE);</span>
+        }
+<span class="fc" id="L188">    }</span>
+
+    private InvalidMazeException error(String message) {
+<span class="fc" id="L191">        return new InvalidMazeException(name + &quot;: &quot; + message);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,31 @@
+/* The compass is a picture of a brass object, so its colours live here with it (DECISIONS HUD3). */
+:host { display: block; aspect-ratio: 200 / 212; pointer-events: none;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55)); }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.rose, .needle { transform-box: view-box; transform-origin: 100px 116px;
+                 transition: transform 450ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.tremble { transform-box: view-box; transform-origin: 100px 116px;
+           animation: tremble 2.6s ease-in-out infinite; }
+@keyframes tremble { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+
+.ring { stroke: rgba(243, 230, 196, 0.62); }
+.number { font: 600 8px Palatino, "Palatino Linotype", Georgia, serif; fill: #2b1d0b;
+          text-anchor: middle; dominant-baseline: central; }
+.star { fill: rgba(243, 230, 196, 0.07); stroke: rgba(243, 230, 196, 0.6); stroke-width: 0.8; }
+.star.minor { stroke: rgba(243, 230, 196, 0.35); }
+.cardinal, .ordinal { font-family: Palatino, "Palatino Linotype", Georgia, serif; text-anchor: middle;
+                      dominant-baseline: central; paint-order: stroke; stroke: rgba(20, 12, 4, 0.85);
+                      stroke-linejoin: round; }
+.cardinal { font-size: 16px; font-weight: 700; fill: #f3e6c4; stroke-width: 3.2px; }
+.cardinal.north { fill: #ffd27a; }
+.ordinal { font-size: 7.5px; font-weight: 600; fill: rgba(243, 230, 196, 0.85); stroke-width: 2px; }
+.glint { fill: #ffffff; opacity: 0.1; }
+.exit-glow { fill: rgba(255, 210, 122, 0.35); stroke: #ffd27a; stroke-width: 1.5;
+             animation: exit-pulse 1.6s ease-in-out infinite; transform-box: view-box; transform-origin: 100px 116px; }
+@keyframes exit-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rose, .needle { transition: none; }
+  .tremble, .exit-glow { animation: none; }
+}

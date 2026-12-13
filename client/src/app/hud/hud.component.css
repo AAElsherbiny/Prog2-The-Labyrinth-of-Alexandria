@@ -1,0 +1,60 @@
+/*
+ * The HUD lies over the maze (HUD1). It is a set of brass-and-glass objects, so its
+ * colours live here with it (HUD3); sizes follow the maze view through container units.
+ */
+:host {
+  --brass: #e2b85c; --brass-dark: #8a5f1c; --ink: #f3e6c4; --glass: rgba(18, 12, 6, 0.58);
+  --ruby: #d9273f;
+  position: absolute; inset: 0; pointer-events: none; container-type: size;
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif; color: var(--ink);
+}
+.defs { position: absolute; }
+
+/* Top row: lives left, level/turn/position centre, gems right */
+.top { position: absolute; inset: 12px 12px auto 12px; display: flex; align-items: flex-start;
+       justify-content: space-between; gap: 8px; }
+.plaque { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px;
+          background: var(--glass); backdrop-filter: blur(3px) saturate(120%);
+          border: 1.5px solid color-mix(in srgb, var(--brass) 80%, transparent);
+          box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.45);
+          transition: box-shadow 300ms, border-color 300ms; }
+.label { font-size: 12px; letter-spacing: 0.02em; opacity: 0.8; }
+.value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.divider { width: 1px; align-self: stretch; margin: 2px 4px; background: color-mix(in srgb, var(--brass) 60%, transparent); }
+
+.heart { width: 26px; height: 24px; fill: url(#hud-heart); stroke: var(--brass); stroke-width: 1.2;
+         filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.heart.empty { fill: rgba(30, 18, 10, 0.55); stroke: color-mix(in srgb, var(--brass) 55%, transparent); }
+.lives { gap: 4px; padding-inline: 10px; }
+.lives.hit { border-color: var(--ruby); animation: shake 450ms ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); }
+                   40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.gems.gained { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 18px 4px color-mix(in srgb, var(--brass) 70%, transparent); }
+
+/* The level, spec 2.4 (d): first in the centre plaque, in the brass colour */
+.level { color: var(--brass); font-size: 16px; }
+/* Bottom-right: the compass */
+.compass { position: absolute; right: 10px; bottom: 8px; width: clamp(96px, 24cqmin, 170px); }
+
+/* A red pulse round the edges when a life is lost */
+.hit-flash { position: absolute; inset: 0; opacity: 0;
+             box-shadow: inset 0 0 90px 30px rgba(190, 20, 35, 0.6); }
+.hit-flash.on { animation: hit 900ms ease-out; }
+@keyframes hit { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* Narrow maze views: smaller plaques, shorter labels */
+@container (max-width: 520px) {
+  .top { inset: 8px 8px auto 8px; gap: 6px; }
+  .plaque { padding: 4px 8px; gap: 5px; }
+  .heart { width: 20px; height: 18px; }
+  .value { font-size: 15px; }
+  .label { font-size: 11px; }
+  .level { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lives.hit, .hit-flash.on { animation: none; }
+  .hit-flash.on { opacity: 0.6; }
+}

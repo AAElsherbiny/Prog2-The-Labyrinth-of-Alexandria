@@ -1,0 +1,141 @@
+%% Sequence diagram B: a move that collects a gem and updates the HUD
+%% Spec 6.2: Angular service -> Controller -> Facade -> Engine -> Strategy / Observer -> DTO -> back
+%% Owner: B. R/E/S/HUD numbers refer to DECISIONS.md.
+sequenceDiagram
+    autonumber
+
+    box rgb(230,240,255) Client: Angular
+        actor Player
+        participant Page as GamePageComponent
+        participant Store as GameStore
+        participant Api as GameApiService<br/>«Facade, client side»
+        participant Hud as HudComponent
+    end
+    box rgb(255,240,220) Server: api and facade
+        participant Ctrl as GameController
+        participant Facade as GameFacadeImpl<br/>«Facade»
+        participant Repo as GameRepository<br/>(GameRegistry «Singleton»)
+    end
+    box rgb(225,245,225) Server: domain
+        participant Engine as TurnEngine
+        participant Strat as EnemyMovementStrategy<br/>«Strategy»
+        participant Spawner as GemSpawner
+        participant Bus as EventBus<br/>«Observer: subject»
+        participant Track as ExplorationTracker<br/>«Observer»
+    end
+    box rgb(245,230,245) Server: adapter
+        participant Proj as HudProjector<br/>«Observer, Adapter»
+        participant Log as TurnEventLog<br/>«Observer»
+        participant Map as EventDtoMapper<br/>«Adapter»
+        participant Asm as GameStateAssembler<br/>«Adapter»
+    end
+
+    Note over Player,Asm: Before: game RUNNING, a gem lies on the cell right of the hero, no enemy on it, lives below 5
+
+    Player->>Page: presses Right arrow (keydown)
+    activate Page
+    Note right of Page: S4: arrows or WASD, ignores Ctrl/Cmd/Alt and held keys.<br/>Story mode only: secrets.intercept(RIGHT) returns false (EG2)
+    Page->>Page: errors.clear() (S6)
+    Page->>Store: move(RIGHT)
+    activate Store
+    Note right of Store: sends only while status is RUNNING
+    Store->>Api: move(gameId, RIGHT)
+    activate Api
+    Api->>Ctrl: POST /api/games/{id}/moves {"direction":"RIGHT"}<br/>(dev proxy, errorInterceptor)
+    activate Ctrl
+    Ctrl->>Facade: move(id, RIGHT)
+    activate Facade
+    Facade->>Repo: find(id)
+    Repo-->>Facade: Optional of LiveGame (empty would be 404)
+    Note over Facade: synchronized (liveGame) (C2)
+    Facade->>Facade: session.getOutcome() is null<br/>(else GameFinishedException, 409)
+
+    Facade->>Engine: playTurn(session, RIGHT)
+    activate Engine
+    Engine->>Engine: maze.isWalkable(target)<br/>(else IllegalMoveException, 400, no change, R15)
+    Engine->>Engine: turn + 1, hero.moveTo(target), add HeroMoved
+    Note right of Engine: Cell effect: target holds a gem (spec 2.2)
+    Engine->>Engine: gems.remove(target), gemsCollected + 1
+    alt lives below 5
+        Engine->>Engine: hero.gainLife() returns true, lives + 1
+    else lives already 5 (R12)
+        Engine->>Engine: hero.gainLife() returns false, gem still counted
+    end
+    Engine->>Engine: add GemCollected(turn, target, livesAfter)
+    Engine->>Engine: no enemy on the hero's cell, no life lost
+
+    loop each enemy, in list order (R2)
+        Engine->>Strat: nextPosition(MoveContext(enemy position, hero position, canEnter, random))
+        activate Strat
+        Note right of Strat: EASY RandomWalkStrategy, MEDIUM GreedyChaseStrategy,<br/>HARD ShortestPathChaseStrategy, chosen at game start<br/>by LevelDefinition.newStrategy()
+        Strat-->>Engine: next Position (or the same one: stays put, R8)
+        deactivate Strat
+        Engine->>Engine: re-check canEnter, enemy.moveTo(p)
+    end
+    Engine->>Engine: collision re-check: no contact
+
+    Engine->>Spawner: trySpawn(maze, occupied, gemsOnBoard, random)
+    activate Spawner
+    Spawner-->>Engine: Optional of Position (G2: one nextDouble, maybe one nextInt)
+    deactivate Spawner
+    opt a new gem was drawn
+        Engine->>Engine: gems.add(position)
+    end
+
+    loop each event of the turn, in order: HeroMoved, GemCollected (E4)
+        Engine->>Bus: publish(event)
+        activate Bus
+        Bus->>Proj: onEvent(event)
+        Note right of Proj: updates position, turn, lives, gems
+        Bus->>Log: onEvent(event)
+        Bus->>Track: onEvent(event)
+        Note right of Track: reveals cells round the hero's new cell (V3)
+        deactivate Bus
+    end
+    Engine-->>Facade: return
+    deactivate Engine
+
+    Facade->>Log: drain()
+    Log-->>Facade: [HeroMoved, GemCollected]
+    loop each event
+        Facade->>Map: toDto(event)
+        Map-->>Facade: EventDto {type, turn, details}
+    end
+    Facade->>Asm: toDto(liveGame)
+    Asm-->>Facade: GameStateDto (fog applied by VisibilityPolicy)
+    Facade-->>Ctrl: MoveResultDto(state, events)
+    deactivate Facade
+    Ctrl-->>Api: 200 OK, MoveResultDto as JSON
+    deactivate Ctrl
+    Api-->>Store: MoveResultDto
+    deactivate Api
+
+    Store->>Store: state.set(result.state)
+    loop each EventDto
+        Store-)Hud: events$.next(event)
+    end
+    Note right of Hud: GemCollected: the gem plaque glows and a<br/>screen-reader message is announced (HUD5)
+
+    Store->>Api: hud(gameId)
+    activate Api
+    Api->>Ctrl: GET /api/games/{id}/hud (A6)
+    activate Ctrl
+    Ctrl->>Facade: hud(id)
+    activate Facade
+    Facade->>Repo: find(id)
+    Repo-->>Facade: Optional of LiveGame
+    Note over Facade: synchronized (liveGame) (C2)
+    Facade->>Proj: currentHud()
+    Proj-->>Facade: HudDto (lives, position, turn, gems, level, compass bearing)
+    Facade-->>Ctrl: HudDto
+    deactivate Facade
+    Ctrl-->>Api: 200 OK, HudDto as JSON
+    deactivate Ctrl
+    Api-->>Store: HudDto
+    deactivate Api
+    Store->>Store: hud.set(hud)
+    Store-->>Page: state and hud signals changed
+    deactivate Store
+    Page->>Hud: [hud] input: one more heart, gem count + 1
+    Note right of Page: The maze view redraws from [state]: gem gone, hero moved.<br/>The client decided nothing (D8)
+    deactivate Page

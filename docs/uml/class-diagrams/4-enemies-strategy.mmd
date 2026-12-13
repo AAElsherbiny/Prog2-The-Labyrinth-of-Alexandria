@@ -1,0 +1,69 @@
+---
+title: 4. Enemies - the Strategy pattern, pathfinding and randomness
+---
+classDiagram
+    direction TB
+    class Enemy {
+        -Position start
+        -Position position
+        -EnemyMovementStrategy strategy
+        +Enemy(Position start, EnemyMovementStrategy strategy)
+        +position() Position
+        +moveTo(Position target) void
+        +resetToStart() void
+        +strategy() EnemyMovementStrategy
+    }
+    class EnemyMovementStrategy {
+        <<interface>>
+        +nextPosition(MoveContext context) Position
+    }
+    class MoveContext {
+        <<record>>
+        +Position enemy
+        +Position hero
+        +Predicate~Position~ canEnter
+        +RandomSource random
+        +legalMoves() List~Position~
+    }
+    class RandomWalkStrategy {
+        +nextPosition(MoveContext context) Position
+    }
+    class GreedyChaseStrategy {
+        -int sensingRadius
+        -EnemyMovementStrategy fallback
+        +GreedyChaseStrategy(int sensingRadius, EnemyMovementStrategy fallback)
+        +nextPosition(MoveContext context) Position
+    }
+    class ShortestPathChaseStrategy {
+        -PathFinder pathFinder
+        +ShortestPathChaseStrategy(PathFinder pathFinder)
+        +nextPosition(MoveContext context) Position
+    }
+    class PathFinder {
+        <<interface>>
+        +findPath(Position from, Position to, Predicate~Position~ walkable) Optional~List~
+    }
+    class BfsPathFinder {
+        +findPath(Position from, Position to, Predicate~Position~ walkable) Optional~List~
+    }
+    class RandomSource {
+        <<interface>>
+        +nextInt(int bound) int
+        +nextDouble() double
+    }
+    class SeededRandomSource {
+        -Random random
+        +SeededRandomSource(long seed)
+        +nextInt(int bound) int
+        +nextDouble() double
+    }
+    Enemy --> "1" EnemyMovementStrategy : moves with
+    EnemyMovementStrategy ..> MoveContext : decides from
+    EnemyMovementStrategy <|.. RandomWalkStrategy : Easy
+    EnemyMovementStrategy <|.. GreedyChaseStrategy : Medium
+    EnemyMovementStrategy <|.. ShortestPathChaseStrategy : Hard
+    GreedyChaseStrategy --> "1" EnemyMovementStrategy : fallback when hero far away
+    ShortestPathChaseStrategy --> "1" PathFinder
+    PathFinder <|.. BfsPathFinder
+    MoveContext --> "1" RandomSource
+    RandomSource <|.. SeededRandomSource

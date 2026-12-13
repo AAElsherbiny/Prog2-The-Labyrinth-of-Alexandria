@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExplorationTracker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">ExplorationTracker.java</span></div><h1>ExplorationTracker.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEnded;
+import com.alexu.cse223.labyrinth.domain.events.GameObserver;
+import com.alexu.cse223.labyrinth.domain.events.GemCollected;
+import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
+import com.alexu.cse223.labyrinth.domain.events.LifeLost;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.Objects;
+
+/**
+ * Observer that records which cells the hero has seen, in the session's explored set. Replaces
+ * {@code TurnEngine.revealAround}, so the engine stays free of fog-of-war logic (decision F7).
+ *
+ * &lt;p&gt;It works from the events only. The engine publishes its events after the whole turn has been
+ * played, so reading the hero's position from the session would show only the final cell. Each
+ * event carries the cell it is about, so the tracker reveals around every cell the hero stood on:
+ * the cell she stepped onto, the loophole she arrived from, and the entrance she was sent back
+ * to.
+ *
+ * &lt;p&gt;Owner: B.
+ */
+public class ExplorationTracker implements GameObserver {
+
+    private final GameSession session;
+    private final int radius;
+
+    /**
+     * Creates a tracker for one game and reveals the cells around the hero's starting position.
+     *
+     * @param session the game whose explored set is updated, never null
+     * @param radius  the vision radius; the same value as the {@link VisibilityPolicy}'s; not
+     *                negative
+     * @throws NullPointerException     if {@code session} is null
+     * @throws IllegalArgumentException if {@code radius} is negative
+     */
+<span class="fc" id="L40">    public ExplorationTracker(GameSession session, int radius) {</span>
+<span class="fc" id="L41">        this.session = Objects.requireNonNull(session, &quot;session&quot;);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (radius &lt; 0) {</span>
+<span class="fc" id="L43">            throw new IllegalArgumentException(&quot;radius must not be negative: &quot; + radius);</span>
+        }
+<span class="fc" id="L45">        this.radius = radius;</span>
+<span class="fc" id="L46">        reveal(session.getHero().position());</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Adds the cells around the hero to the explored set after any event that moves the hero
+     * ({@code HeroMoved}, {@code TeleportedThroughLoophole}, {@code LifeLost}). The other events
+     * leave the hero where she is and are ignored.
+     *
+     * @param event the published event, never null
+     * @throws NullPointerException if {@code event} is null
+     */
+    @Override
+    public void onEvent(DomainEvent event) {
+<span class="fc bfc" id="L59" title="All 5 branches covered.">        switch (event) {</span>
+<span class="fc" id="L60">            case HeroMoved moved -&gt; reveal(moved.to());</span>
+<span class="fc" id="L61">            case TeleportedThroughLoophole teleported -&gt; reveal(teleported.to());</span>
+<span class="fc" id="L62">            case LifeLost lost -&gt; reveal(session.getMaze().entrance());</span>
+<span class="fc" id="L63">            case GemCollected collected -&gt; { /* the hero did not move */ }</span>
+<span class="fc" id="L64">            case GameEnded ended -&gt; { /* the hero did not move */ }</span>
+        }
+<span class="fc" id="L66">    }</span>
+
+    private void reveal(Position center) {
+<span class="fc" id="L69">        Maze maze = session.getMaze();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (int dx = -radius; dx &lt;= radius; dx++) {</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            for (int dy = -radius; dy &lt;= radius; dy++) {</span>
+<span class="fc" id="L72">                Position candidate = new Position(center.x() + dx, center.y() + dy);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                if (maze.isInside(candidate)</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                        &amp;&amp; VisibilityPolicy.isWithinSight(center, candidate, radius)) {</span>
+<span class="fc" id="L75">                    session.getExplored().add(candidate);</span>
+                }
+            }
+        }
+<span class="fc" id="L79">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

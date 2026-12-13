@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudProjector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">labyrinth</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">HudProjector.java</span></div><h1>HudProjector.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+import com.alexu.cse223.labyrinth.api.dto.PositionDto;
+import com.alexu.cse223.labyrinth.domain.events.GameEnded;
+import com.alexu.cse223.labyrinth.domain.events.GemCollected;
+import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
+import com.alexu.cse223.labyrinth.domain.events.LifeLost;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
+import com.alexu.cse223.labyrinth.api.dto.HudDto;
+import com.alexu.cse223.labyrinth.domain.events.DomainEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameObserver;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import java.util.List;
+
+/**
+ * Observer that keeps the HUD values of one game up to date from its events alone. It never reads
+ * the game session: the HUD is fed by events, not by polling (spec 2.4).
+ *
+ * &lt;p&gt;Owner: A. Day-1 stub: the bodies are filled in during the week.
+ */
+public class HudProjector implements GameObserver {
+
+        //Things that never change during a game ----
+        private final Position entrance;
+        private final List&lt;Position&gt; exits;
+        private final String level;
+
+        //Things that change as events arrive ----
+        private int lives;
+        private Position position;
+        private int turn;
+        private int gemsCollected;
+        private String status;
+
+    /**
+     * Creates the projector with the game's starting values: 3 lives, turn 0, no gems, hero on
+     * the entrance.
+     *
+     * @param entrance the maze entrance; also where the hero returns after a life is lost
+     * @param exits    the maze exits, used for the compass; at least one
+     * @param level    the level id shown on the HUD
+     */
+<span class="fc" id="L43">    public HudProjector(Position entrance, List&lt;Position&gt; exits, String level) {</span>
+        //Remember the fixed facts about this game
+<span class="fc" id="L45">        this.entrance = entrance;</span>
+<span class="fc" id="L46">        this.exits = exits;</span>
+<span class="fc" id="L47">        this.level = level;</span>
+
+        // Starting values of a new game
+<span class="fc" id="L50">        this.lives = Hero.START_LIVES;   // 3</span>
+<span class="fc" id="L51">        this.position = entrance;        // the hero starts on the entrance</span>
+<span class="fc" id="L52">        this.turn = 0;                   // no move yet</span>
+<span class="fc" id="L53">        this.gemsCollected = 0;</span>
+<span class="fc" id="L54">        this.status = &quot;RUNNING&quot;;</span>
+<span class="fc" id="L55">    }</span>
+        /**
+     * Updates the stored HUD values from one event and recomputes the compass bearing.
+     *
+     * @param event any domain event; every type is handled
+     */
+    @Override
+    public void onEvent(DomainEvent event) {
+<span class="fc" id="L63">        turn = event.turn();   // every event knows its turn number</span>
+
+<span class="fc bfc" id="L65" title="All 5 branches covered.">        switch (event) {</span>
+<span class="fc" id="L66">            case HeroMoved moved -&gt; position = moved.to();</span>
+
+<span class="fc" id="L68">            case TeleportedThroughLoophole jump -&gt; position = jump.to();</span>
+
+<span class="fc" id="L70">            case LifeLost lost -&gt; {</span>
+<span class="fc" id="L71">                lives = lost.livesRemaining();</span>
+<span class="fc" id="L72">                position = entrance;           // after losing a life, back to the start</span>
+<span class="fc" id="L73">            }</span>
+
+<span class="fc" id="L75">            case GemCollected gem -&gt; {</span>
+<span class="fc" id="L76">                gemsCollected++;               // ++ means &quot;add 1&quot;</span>
+<span class="fc" id="L77">                lives = gem.livesAfter();      // the engine already applied the 5-life cap</span>
+<span class="fc" id="L78">            }</span>
+
+<span class="fc" id="L80">            case GameEnded ended -&gt; status = ended.outcome().name();   // &quot;WON&quot; or &quot;LOST&quot;</span>
+        }
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * Returns the HUD as it stands after the last event received.
+     *
+     * @return a new DTO
+     */
+    public HudDto currentHud() {
+<span class="fc" id="L90">        Position exit = Compass.nearestExit(position, exits);</span>
+<span class="fc" id="L91">        String bearing = Compass.bearing(position, exit);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        double degrees = (bearing == null) ? 0.0 : Compass.degrees(position, exit);</span>
+
+<span class="fc" id="L94">        return new HudDto(</span>
+                lives,
+<span class="fc" id="L96">                new PositionDto(position.x(), position.y()),</span>
+                turn,
+                gemsCollected,
+                level,
+                bearing,
+                degrees,
+                status);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

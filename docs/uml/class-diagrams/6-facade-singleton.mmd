@@ -1,0 +1,74 @@
+---
+title: 6. Facade and Singleton - one entry point, one store of live games
+---
+classDiagram
+    direction TB
+    class GameController {
+        -GameFacade facade
+    }
+    class GameFacade {
+        <<interface>>
+        +start(StartGameRequest request) GameStateDto
+        +move(String gameId, Direction direction) MoveResultDto
+        +get(String gameId) GameStateDto
+        +hud(String gameId) HudDto
+        +restart(String gameId) GameStateDto
+        +delete(String gameId) void
+        +mazes() List~MazeSummaryDto~
+        +levels() List~String~
+    }
+    class GameFacadeImpl {
+        -MazeCatalog catalog
+        -LevelRegistry levels
+        -EnemyFactory enemyFactory
+        -GameRepository repository
+        -GameStateAssembler assembler
+        -EventDtoMapper eventMapper
+        -GameSettings settings
+        -findGame(String gameId) LiveGame
+        -createGame(...) LiveGame
+    }
+    class GameRepository {
+        <<interface>>
+        +save(LiveGame game) void
+        +find(String gameId) Optional~LiveGame~
+        +delete(String gameId) void
+    }
+    class InMemoryGameRepository {
+        -GameRegistry registry
+    }
+    class GameRegistry {
+        -Map~String, LiveGame~ games
+        -GameRegistry()
+        +getInstance()$ GameRegistry
+        +put(LiveGame game) void
+        +get(String gameId) Optional~LiveGame~
+        +remove(String gameId) void
+        +size() int
+    }
+    class Holder {
+        <<static nested class>>
+        -GameRegistry INSTANCE$
+    }
+    class LiveGame {
+        <<record>>
+        +String mazeId
+        +String playerName
+        +GameSession session
+        +TurnEngine engine
+        +EventBus bus
+        +HudProjector hud
+        +TurnEventLog log
+        +id() String
+    }
+
+    GameController --> "1" GameFacade : calls only this
+    GameFacade <|.. GameFacadeImpl
+    GameFacadeImpl --> "1" GameRepository
+    GameRepository <|.. InMemoryGameRepository
+    InMemoryGameRepository --> "1" GameRegistry : delegates to getInstance()
+    Holder --> "1" GameRegistry : creates the one instance
+    GameRegistry o-- "0..*" LiveGame : live games by id
+
+    note for GameFacadeImpl "Facade: controllers see only GameFacade"
+    note for Holder "Singleton (holder idiom): created on first getInstance(), thread-safe through class loading"
